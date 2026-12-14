@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1
+
+- The README, which npm shows on the package's page: a quick start from pinning Godot to a headless import,
+  installing with npm or pnpm, the supported hosts and the tools some commands need, and a working example of the
+  programmatic API. Every import is a subpath, such as `@besuperstellar/stellar-build/native-library`.
+- The JSON Schemas' `$id` names 0.1.1.
+
 ## 0.1.0
 
 The first version.
