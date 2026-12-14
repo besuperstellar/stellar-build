@@ -79,4 +79,9 @@ tests alone: `node_modules/.bin/vitest run src/pinned-files/fetch.test.ts`.
 ## Describing a change
 
 Title each commit as a conventional commit (`feat:`, `fix:`, `refactor:`, `build:`, `test:`, `docs:`, `ci:`,
-`chore:`), then write a short, plain paragraph saying what it does and why.
+`chore:`). Below the title:
+
+- Add a line or two saying why, only when the bullets don't make it plain.
+- List the changes as bullets, one change each, each starting with a verb: `- Drop NODE_AUTH_TOKEN from
+  release.yml.`
+- Keep it short: a reviewer reads the diff for the details.
