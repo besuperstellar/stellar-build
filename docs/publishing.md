@@ -94,7 +94,7 @@ Pass `--port 0` to bind an available ephemeral port. The first line printed to s
 
 ## Releasing `@besuperstellar/stellar-build`
 
-`@besuperstellar/stellar-build` publishes to the public npm registry from GitHub Actions with provenance via npm trusted publishing. The `release.yml` workflow triggers on `v*` tags, verifies the tag matches `v` plus `package.json`'s `version`, runs `make check test dist`, and executes `npm publish --provenance` using GitHub's OIDC token. No npm token is stored in GitHub secrets.
+`@besuperstellar/stellar-build` publishes to the public npm registry from GitHub Actions with provenance via npm trusted publishing. The `release.yml` workflow triggers on `v*` tags, verifies the tag matches `v` plus `package.json`'s `version`, runs `make check test dist`, and executes `npm publish --provenance` using GitHub's OIDC token. After the first publish, no npm token is stored in GitHub secrets. A ruleset lets only repository admins create, update, or delete `v*` tags, since any `v*` tag publishes.
 
 ### Routine releases
 
@@ -104,16 +104,12 @@ Pass `--port 0` to bind an available ephemeral port. The first line printed to s
 
 Before 1.0, any change to the lock format, the expectation file format, or `InspectedPackage` requires a minor version bump so generated schemas receive a new `$id`.
 
-### One-time bootstrap (already done for `0.1.0`)
+### The first publish
 
-Because npm only allows configuring a trusted publisher on an existing package and local publishes cannot produce provenance, initial package registration requires three one-time steps:
+npm sets a trusted publisher only on a package that already exists, and trusted publishing can't create a package. So the first version, `0.1.0`, publishes from `release.yml` with a short-lived token, and trusted publishing takes over from the next version:
 
-1. From an empty folder containing only a minimal `package.json` (`name`, `version: "0.0.0-bootstrap.0"`, `license`) and `README.md`, publish as a member of `@besuperstellar`:
-
-   ```sh
-   npm publish --tag bootstrap --access public
-   ```
-
-   (While `0.0.0-bootstrap.0` is the only version, npm may also point `latest` to it; publishing `0.1.0` without `--tag` moves `latest` to `0.1.0`.)
-2. On npmjs.com under the package's settings, register a trusted publisher for GitHub Actions: repository `besuperstellar/stellar-build`, workflow `release.yml`.
-3. Push the `v0.1.0` tag so `release.yml` publishes `0.1.0` with provenance and verifies the workflow.
+1. On npmjs.com, create a granular access token: **Read and write** on the `@besuperstellar` scope, **Bypass 2FA** on (CI can't answer a 2FA prompt), and the shortest expiry offered. Bypass-2FA tokens can publish directly until npm removes that, expected in January 2027.
+2. Add it to the repository as the Actions secret `NPM_FIRST_PUBLISH_TOKEN`. The `Publish` step passes it as `NODE_AUTH_TOKEN`; npm tries trusted publishing first, finds no trusted publisher, and uses the token.
+3. Push the `v0.1.0` tag. `release.yml` publishes `0.1.0` with provenance, since the repository is public.
+4. On npmjs.com, in the package's settings, add a trusted publisher for GitHub Actions: repository `besuperstellar/stellar-build`, workflow `release.yml`. A new trusted publisher must publish within 2 days, or it expires, so add it close to the next release, or add it again then.
+5. Delete the secret, then revoke the token on npmjs.com. Without the secret, `NODE_AUTH_TOKEN` is empty and every publish goes through trusted publishing.

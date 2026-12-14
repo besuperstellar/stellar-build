@@ -40,5 +40,9 @@ jobs:
       - name: make check test dist
         run: make check test dist
 
+      # npm tries trusted publishing (OIDC) first, and falls back to NODE_AUTH_TOKEN. The package's first
+      # version needs the token: npm sets a trusted publisher only on a package that exists.
       - name: Publish
         run: npm publish dist-pack/*.tgz --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_FIRST_PUBLISH_TOKEN }}
