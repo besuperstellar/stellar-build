@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.2
+
+- `godotVisibleFolders` and the extension list follow symlinks as Godot 4.7.2's scan does: a symlinked folder is
+  entered under the link's path, and a `.gdextension` that is a link is listed. A project that links a built addon
+  in now gets the extension list Godot needs, where 0.1.1 wrote a shorter one, or removed it. A loop of links is
+  entered once, and a broken link is ignored.
+- The extension list skips dot-files, as Godot does.
+- The JSON Schemas' `$id` names 0.1.2.
+
 ## 0.1.1
 
 - The README, which npm shows on the package's page: a quick start from pinning Godot to a headless import,
