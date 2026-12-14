@@ -1,0 +1,83 @@
+{
+  "$schema": "./node_modules/@besuperstellar/stellar-build/schemas/pinned-files.schema.json",
+  "about": "One entry of each kind.",
+  "files": [
+    {
+      "name": "godot-typescript",
+      "path": "addons/typescript",
+      "github": { "repo": "besuperstellar/godot-typescript", "tag": "v0.0.7", "asset": "godot-typescript.zip" },
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "size": 61079142,
+      "unzip": { "folder": "addons/typescript" }
+    },
+    {
+      "name": "libmediapipe-macos-arm64",
+      "path": "build/inputs/libmediapipe.dylib",
+      "url": "https://github.com/tqphan/libmediapipe/releases/download/mediapipe-v1.0.0-cb4c817/libmediapipe-v1.0.0-macos-arm64.zip",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "size": 7303366,
+      "extract": { "member": "libmediapipe.dylib", "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" }
+    },
+    {
+      "name": "godot-4.7.2-template-android_release.apk",
+      "group": "export-templates",
+      "url": "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz",
+      "extract": { "member": "templates/android_release.apk", "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" }
+    },
+    {
+      "name": "godot-4.7.2-macos",
+      "hosts": ["macos-arm64", "macos-x86_64"],
+      "url": "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_macos.universal.zip",
+      "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "size": 70000000,
+      "unpack": { "format": "zip", "executable": "Godot.app/Contents/MacOS/Godot" }
+    },
+    {
+      "name": "jdk-17-macos-arm64",
+      "group": "android",
+      "hosts": ["macos-arm64"],
+      "url": "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21%2B9/OpenJDK17U-jdk_aarch64_mac_hotspot_17.0.21_9.tar.gz",
+      "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "size": 180000000,
+      "unpack": { "format": "tar.gz", "stripSingleTopFolder": true }
+    },
+    {
+      "name": "godot-linux-x86_64",
+      "hosts": ["linux-x86_64"],
+      "path": "build/godot",
+      "executable": true,
+      "url": "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip",
+      "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "size": 77860424,
+      "extract": { "member": "Godot_v4.7.2-stable_linux.x86_64", "sha256": "2222222222222222222222222222222222222222222222222222222222222222" }
+    },
+    {
+      "name": "hand_landmarker.task",
+      "path": "inputs/models/hand_landmarker.task",
+      "url": "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+      "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "size": 7819105
+    },
+    {
+      "name": "android-sdk-ndk-27.1.12297006-macos",
+      "group": "android",
+      "hosts": ["macos-arm64", "macos-x86_64"],
+      "url": "https://dl.google.com/android/repository/android-ndk-r27b-darwin.zip",
+      "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+      "size": 1000000000
+    },
+    {
+      "name": "example-plugin",
+      "path": "addons/example_plugin/example_plugin.aar",
+      "github": { "repo": "example/game", "tag": "plugins-v2", "asset": "example_plugin.aar" },
+      "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+      "size": 50000
+    },
+    {
+      "name": "godot-templates-version",
+      "group": "export-templates",
+      "github": { "repo": "godotengine/godot", "tag": "4.7.2-stable", "asset": "Godot_v4.7.2-stable_export_templates.tpz" },
+      "extract": { "member": "templates/version.txt", "sha256": "6666666666666666666666666666666666666666666666666666666666666666" }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "files": [
+    { "name": "same", "url": "https://example.com/a", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "size": 1 },
+    { "name": "same", "url": "https://example.com/b", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "size": 2 }
+  ]
+}

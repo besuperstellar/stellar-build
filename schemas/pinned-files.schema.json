@@ -1,0 +1,754 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unpkg.com/@besuperstellar/stellar-build@0.1.0/schemas/pinned-files.schema.json",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "about": {
+      "type": "string"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+              },
+              "group": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+              },
+              "hosts": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "macos-arm64",
+                    "macos-x86_64",
+                    "linux-x86_64"
+                  ]
+                }
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^(?!\\.\\.?(?:\\/|$))(?!.*\\/\\.\\.?(?:\\/|$))[^/\\\\]+(?:\\/[^/\\\\]+)*$"
+              },
+              "executable": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "name",
+              "url",
+              "sha256",
+              "size"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+              },
+              "group": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+              },
+              "hosts": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "macos-arm64",
+                    "macos-x86_64",
+                    "linux-x86_64"
+                  ]
+                }
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^(?!\\.\\.?(?:\\/|$))(?!.*\\/\\.\\.?(?:\\/|$))[^/\\\\]+(?:\\/[^/\\\\]+)*$"
+              },
+              "executable": {
+                "type": "boolean"
+              },
+              "extract": {
+                "type": "object",
+                "properties": {
+                  "member": {
+                    "type": "string",
+                    "pattern": "^(?!\\.\\.?(?:\\/|$))(?!.*\\/\\.\\.?(?:\\/|$))[^/\\\\]+(?:\\/[^/\\\\]+)*$"
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "member",
+                  "sha256"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "name",
+              "url",
+              "sha256",
+              "size",
+              "extract"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+              },
+              "group": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+              },
+              "hosts": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "macos-arm64",
+                    "macos-x86_64",
+                    "linux-x86_64"
+                  ]
+                }
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^(?!\\.\\.?(?:\\/|$))(?!.*\\/\\.\\.?(?:\\/|$))[^/\\\\]+(?:\\/[^/\\\\]+)*$"
+              },
+              "executable": {
+                "type": "boolean"
+              },
+              "extract": {
+                "type": "object",
+                "properties": {
+                  "member": {
+                    "type": "string",
+                    "pattern": "^(?!\\.\\.?(?:\\/|$))(?!.*\\/\\.\\.?(?:\\/|$))[^/\\\\]+(?:\\/[^/\\\\]+)*$"
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "member",
+                  "sha256"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "name",
+              "url",
+              "extract"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+              },
+              "group": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+              },
+              "hosts": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "macos-arm64",
+                    "macos-x86_64",
+                    "linux-x86_64"
+                  ]
+                }
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^(?!\\.\\.?(?:\\/|$))(?!.*\\/\\.\\.?(?:\\/|$))[^/\\\\]+(?:\\/[^/\\\\]+)*$"
+              },
+              "unzip": {
+                "type": "object",
+                "properties": {
+                  "folder": {
+                    "type": "string",
+                    "pattern": "^(?!\\.\\.?(?:\\/|$))(?!.*\\/\\.\\.?(?:\\/|$))[^/\\\\]+(?:\\/[^/\\\\]+)*$"
+                  }
+                },
+                "required": [
+                  "folder"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "name",
+              "url",
+              "sha256",
+              "size",
+              "path",
+              "unzip"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+              },
+              "group": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+              },
+              "hosts": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "macos-arm64",
+                    "macos-x86_64",
+                    "linux-x86_64"
+                  ]
+                }
+              },
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "unpack": {
+                "type": "object",
+                "properties": {
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "tar.gz",
+                      "zip"
+                    ]
+                  },
+                  "executable": {
+                    "type": "string",
+                    "pattern": "^(?!\\.\\.?(?:\\/|$))(?!.*\\/\\.\\.?(?:\\/|$))[^/\\\\]+(?:\\/[^/\\\\]+)*$"
+                  },
+                  "stripSingleTopFolder": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "format"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "name",
+              "url",
+              "sha256",
+              "size",
+              "unpack"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+              },
+              "group": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+              },
+              "hosts": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "macos-arm64",
+                    "macos-x86_64",
+                    "linux-x86_64"
+                  ]
+                }
+              },
+              "github": {
+                "type": "object",
+                "properties": {
+                  "repo": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$"
+                  },
+                  "tag": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "asset": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "repo",
+                  "tag",
+                  "asset"
+                ],
+                "additionalProperties": false
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^(?!\\.\\.?(?:\\/|$))(?!.*\\/\\.\\.?(?:\\/|$))[^/\\\\]+(?:\\/[^/\\\\]+)*$"
+              },
+              "executable": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "name",
+              "github",
+              "sha256",
+              "size"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+              },
+              "group": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+              },
+              "hosts": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "macos-arm64",
+                    "macos-x86_64",
+                    "linux-x86_64"
+                  ]
+                }
+              },
+              "github": {
+                "type": "object",
+                "properties": {
+                  "repo": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$"
+                  },
+                  "tag": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "asset": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "repo",
+                  "tag",
+                  "asset"
+                ],
+                "additionalProperties": false
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^(?!\\.\\.?(?:\\/|$))(?!.*\\/\\.\\.?(?:\\/|$))[^/\\\\]+(?:\\/[^/\\\\]+)*$"
+              },
+              "executable": {
+                "type": "boolean"
+              },
+              "extract": {
+                "type": "object",
+                "properties": {
+                  "member": {
+                    "type": "string",
+                    "pattern": "^(?!\\.\\.?(?:\\/|$))(?!.*\\/\\.\\.?(?:\\/|$))[^/\\\\]+(?:\\/[^/\\\\]+)*$"
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "member",
+                  "sha256"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "name",
+              "github",
+              "sha256",
+              "size",
+              "extract"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+              },
+              "group": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+              },
+              "hosts": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "macos-arm64",
+                    "macos-x86_64",
+                    "linux-x86_64"
+                  ]
+                }
+              },
+              "github": {
+                "type": "object",
+                "properties": {
+                  "repo": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$"
+                  },
+                  "tag": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "asset": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "repo",
+                  "tag",
+                  "asset"
+                ],
+                "additionalProperties": false
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^(?!\\.\\.?(?:\\/|$))(?!.*\\/\\.\\.?(?:\\/|$))[^/\\\\]+(?:\\/[^/\\\\]+)*$"
+              },
+              "executable": {
+                "type": "boolean"
+              },
+              "extract": {
+                "type": "object",
+                "properties": {
+                  "member": {
+                    "type": "string",
+                    "pattern": "^(?!\\.\\.?(?:\\/|$))(?!.*\\/\\.\\.?(?:\\/|$))[^/\\\\]+(?:\\/[^/\\\\]+)*$"
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "member",
+                  "sha256"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "name",
+              "github",
+              "extract"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+              },
+              "group": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+              },
+              "hosts": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "macos-arm64",
+                    "macos-x86_64",
+                    "linux-x86_64"
+                  ]
+                }
+              },
+              "github": {
+                "type": "object",
+                "properties": {
+                  "repo": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$"
+                  },
+                  "tag": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "asset": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "repo",
+                  "tag",
+                  "asset"
+                ],
+                "additionalProperties": false
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^(?!\\.\\.?(?:\\/|$))(?!.*\\/\\.\\.?(?:\\/|$))[^/\\\\]+(?:\\/[^/\\\\]+)*$"
+              },
+              "unzip": {
+                "type": "object",
+                "properties": {
+                  "folder": {
+                    "type": "string",
+                    "pattern": "^(?!\\.\\.?(?:\\/|$))(?!.*\\/\\.\\.?(?:\\/|$))[^/\\\\]+(?:\\/[^/\\\\]+)*$"
+                  }
+                },
+                "required": [
+                  "folder"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "name",
+              "github",
+              "sha256",
+              "size",
+              "path",
+              "unzip"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+              },
+              "group": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+              },
+              "hosts": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "macos-arm64",
+                    "macos-x86_64",
+                    "linux-x86_64"
+                  ]
+                }
+              },
+              "github": {
+                "type": "object",
+                "properties": {
+                  "repo": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$"
+                  },
+                  "tag": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "asset": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "repo",
+                  "tag",
+                  "asset"
+                ],
+                "additionalProperties": false
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "unpack": {
+                "type": "object",
+                "properties": {
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "tar.gz",
+                      "zip"
+                    ]
+                  },
+                  "executable": {
+                    "type": "string",
+                    "pattern": "^(?!\\.\\.?(?:\\/|$))(?!.*\\/\\.\\.?(?:\\/|$))[^/\\\\]+(?:\\/[^/\\\\]+)*$"
+                  },
+                  "stripSingleTopFolder": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "format"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "name",
+              "github",
+              "sha256",
+              "size",
+              "unpack"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "description": "Every pinned file. Names must be unique: stellar-build checks that, and this schema does not."
+    }
+  },
+  "required": [
+    "files"
+  ],
+  "additionalProperties": false,
+  "title": "pinned-files.json",
+  "description": "Files pinned by SHA-256, fetched by stellar-build fetch."
+}

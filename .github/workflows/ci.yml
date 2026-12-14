@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      # Install pnpm before setup-node so cache: pnpm can locate the pnpm store.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      # The integration test fetches Godot from pinned-files.json into ~/.cache/stellar-build.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/stellar-build
+          key: stellar-build-${{ runner.os }}-${{ hashFiles('pinned-files.json') }}
+
+      - name: make check test
+        run: make check test
+
+      - name: The tarball test
+        run: |
+          make dist
+          STELLAR_BUILD_TARBALL_TEST=1 node_modules/.bin/vitest run test/tarball.test.ts
+
+      - name: The Godot integration test
+        run: STELLAR_BUILD_GODOT_TEST=1 node_modules/.bin/vitest run test/godot-integration.test.ts

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The manifest of the android fixtures: see README.md. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.example.fixture"
+    android:compileSdkVersion="36"
+    android:compileSdkVersionCodename="16"
+    platformBuildVersionCode="36"
+    platformBuildVersionName="16">
+  <uses-permission android:name="android.permission.CAMERA" />
+  <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <application android:label="Fixture &amp; Probe">
+    <meta-data android:name="org.godotengine.plugin.v2.Probe" android:value="com.example.Probe" />
+    <meta-data android:name="org.godotengine.editor.version" android:value="4.7.2" />
+    <uses-native-library android:name="librknnrt.so" android:required="false" />
+    <activity android:name="com.godot.game.GodotApp" android:exported="false" />
+    <activity-alias android:name="com.godot.game.GodotAppLauncher"
+        android:targetActivity="com.godot.game.GodotApp" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity-alias>
+  </application>
+</manifest>

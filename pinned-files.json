@@ -1,0 +1,43 @@
+{
+  "$schema": "./schemas/pinned-files.schema.json",
+  "about": "Godot 4.7.2's editor for each host, which the integration tests and CI run, and godot-cpp 10.0.0-stable's source, which the godot-cpp integration test builds.",
+  "files": [
+    {
+      "name": "godot-4.7.2-linux-x86_64",
+      "hosts": [
+        "linux-x86_64"
+      ],
+      "url": "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip",
+      "sha256": "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4",
+      "size": 77860424,
+      "unpack": {
+        "format": "zip",
+        "executable": "Godot_v4.7.2-stable_linux.x86_64"
+      }
+    },
+    {
+      "name": "godot-4.7.2-macos",
+      "hosts": [
+        "macos-arm64",
+        "macos-x86_64"
+      ],
+      "url": "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_macos.universal.zip",
+      "sha256": "c58a24e31d720be9d62f60cb5627c4e695fb72f21b0cfe1bc9ccaa9a3b3ba63e",
+      "size": 170622178,
+      "unpack": {
+        "format": "zip",
+        "executable": "Godot.app/Contents/MacOS/Godot"
+      }
+    },
+    {
+      "name": "godot-cpp-10.0.0-stable",
+      "url": "https://github.com/godotengine/godot-cpp/archive/507ed9d840c01a3c5b2a39af8bb4000bfac30bf5.zip",
+      "sha256": "ac9e011a40bcfae1f5cd94cc9d066439c80a984ff487052955224383c919aa53",
+      "size": 2721884,
+      "unpack": {
+        "format": "zip",
+        "stripSingleTopFolder": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "files": [
+    { "name": "two-sources", "url": "https://example.com/a.zip", "github": { "repo": "o/r", "tag": "t", "asset": "a" }, "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "size": 1 },
+    { "name": "two-installs", "url": "https://example.com/a.zip", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "size": 1, "path": "a", "unzip": { "folder": "a" }, "extract": { "member": "a", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" } },
+    { "name": "dot-dot-path", "url": "https://example.com/a", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "size": 1, "path": "addons/../outside" },
+    { "name": "short-hash", "url": "https://example.com/a", "sha256": "abc123", "size": 1 },
+    { "name": "unpack-with-path", "url": "https://example.com/a.tar.gz", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "size": 1, "path": "tools/jdk", "unpack": { "format": "tar.gz" } },
+    { "name": "unzip-without-path", "url": "https://example.com/a.zip", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "size": 1, "unzip": { "folder": "addons/a" } },
+    { "name": "duplicate", "url": "https://example.com/a", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "size": 1 },
+    { "name": "duplicate", "url": "https://example.com/b", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "size": 2 }
+  ]
+}

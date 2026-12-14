@@ -1,0 +1,41 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+pattern hides_its_input() {
+  or {
+    r"[a-z][A-Za-z0-9]*Of",
+    r"[a-z][A-Za-z0-9]*For",
+    r"[a-z][A-Za-z0-9]*By",
+    r"[a-z][A-Za-z0-9]*From",
+    r"[a-z][A-Za-z0-9]*In",
+    r"[a-z][A-Za-z0-9]*To",
+    r"[a-z][A-Za-z0-9]*With",
+    r"at",
+    r"of",
+    r"for",
+    and {
+      r"[a-z][A-Za-z0-9]*At",
+      not r"[a-z][A-Za-z0-9]*From[A-Z][A-Za-z0-9]*At",
+      not r"[a-z][A-Za-z0-9]*In[A-Z][A-Za-z0-9]*At"
+    }
+  }
+}
+
+or {
+  JsFunctionDeclaration(id=$name),
+  JsVariableDeclarator(id=$name, initializer=JsInitializerClause(expression=or { JsArrowFunctionExpression(), JsFunctionExpression() })),
+  JsMethodClassMember(name=$name),
+  JsMethodObjectMember(name=$name),
+  JsPropertyObjectMember(name=$name, value=or { JsArrowFunctionExpression(), JsFunctionExpression() }),
+  TsMethodSignatureTypeMember(name=$name),
+  TsPropertySignatureTypeMember(name=$name, type_annotation=TsTypeAnnotation(ty=TsFunctionType()))
+} where {
+  $name <: hides_its_input(),
+  $name <: not r"is[A-Z][A-Za-z0-9]*",
+  $name <: not r"has[A-Z][A-Za-z0-9]*",
+  register_diagnostic(
+    span=$name,
+    message="This name ends in a preposition, which hides what goes in: summaryOf(observations) leaves the reader asking 'of what?'. Name the function so that it reads without its arguments; see AGENTS.md, 'Rules'.",
+    severity="error"
+  )
+}

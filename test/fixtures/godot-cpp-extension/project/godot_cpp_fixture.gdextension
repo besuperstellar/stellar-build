@@ -1,0 +1,9 @@
+[configuration]
+
+entry_symbol = "godot_cpp_fixture_init"
+compatibility_minimum = "4.7"
+
+[libraries]
+
+macos = "res://bin/libgodot_cpp_fixture.dylib"
+linux.x86_64 = "res://bin/libgodot_cpp_fixture.so"

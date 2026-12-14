@@ -1,0 +1,74 @@
+{
+  "name": "@besuperstellar/stellar-build",
+  "version": "0.1.0",
+  "description": "Fetches pinned files, runs Godot headless, sets up and inspects Android builds, and packages and publishes releases for Godot repositories.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/besuperstellar/stellar-build.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@10.34.10",
+  "bin": {
+    "stellar-build": "dist/cli.js"
+  },
+  "exports": {
+    "./archives": {
+      "types": "./dist/archives.d.ts",
+      "default": "./dist/archives.js"
+    },
+    "./pinned-files": {
+      "types": "./dist/pinned-files.d.ts",
+      "default": "./dist/pinned-files.js"
+    },
+    "./native-library": {
+      "types": "./dist/native-library.d.ts",
+      "default": "./dist/native-library.js"
+    },
+    "./godot": {
+      "types": "./dist/godot.d.ts",
+      "default": "./dist/godot.js"
+    },
+    "./godot-api": {
+      "types": "./dist/godot-api.d.ts",
+      "default": "./dist/godot-api.js"
+    },
+    "./android": {
+      "types": "./dist/android.d.ts",
+      "default": "./dist/android.js"
+    },
+    "./release": {
+      "types": "./dist/release.d.ts",
+      "default": "./dist/release.js"
+    },
+    "./publish": {
+      "types": "./dist/publish.d.ts",
+      "default": "./dist/publish.js"
+    },
+    "./web-export": {
+      "types": "./dist/web-export.d.ts",
+      "default": "./dist/web-export.js"
+    },
+    "./schemas/*": "./schemas/*"
+  },
+  "files": [
+    "dist/",
+    "schemas/"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@types/node": "^24.19.5",
+    "ajv": "^8.20.0",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.9"
+  }
+}

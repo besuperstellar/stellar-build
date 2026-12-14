@@ -1,0 +1,3 @@
+GLIBCXX_3.4.30 { global: fake_cxx; };
+CXXABI_1.3 { global: fake_abi; };
+GLIBC_PRIVATE { global: fake_private; local: *; };

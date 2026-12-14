@@ -1,0 +1,494 @@
+{
+	"header": {
+		"version_major": 4,
+		"version_minor": 7,
+		"version_patch": 2,
+		"version_status": "stable",
+		"version_build": "official",
+		"version_full_name": "Godot Engine v4.7.2.stable.official",
+		"precision": "single"
+	},
+	"builtin_class_sizes": [
+		{
+			"build_configuration": "float_32",
+			"sizes": [
+				{
+					"name": "Nil",
+					"size": 0
+				}
+			]
+		},
+		{
+			"build_configuration": "float_64",
+			"sizes": [
+				{
+					"name": "Nil",
+					"size": 0
+				}
+			]
+		},
+		{
+			"build_configuration": "double_32",
+			"sizes": [
+				{
+					"name": "Nil",
+					"size": 0
+				}
+			]
+		},
+		{
+			"build_configuration": "double_64",
+			"sizes": [
+				{
+					"name": "Nil",
+					"size": 0
+				}
+			]
+		}
+	],
+	"builtin_class_member_offsets": [
+		{
+			"build_configuration": "float_32",
+			"classes": [
+				{
+					"name": "Vector2",
+					"members": [
+						{
+							"member": "x",
+							"offset": 0,
+							"meta": "float"
+						}
+					]
+				}
+			]
+		},
+		{
+			"build_configuration": "float_64",
+			"classes": [
+				{
+					"name": "Vector2",
+					"members": [
+						{
+							"member": "x",
+							"offset": 0,
+							"meta": "float"
+						}
+					]
+				}
+			]
+		},
+		{
+			"build_configuration": "double_32",
+			"classes": [
+				{
+					"name": "Vector2",
+					"members": [
+						{
+							"member": "x",
+							"offset": 0,
+							"meta": "double"
+						}
+					]
+				}
+			]
+		},
+		{
+			"build_configuration": "double_64",
+			"classes": [
+				{
+					"name": "Vector2",
+					"members": [
+						{
+							"member": "x",
+							"offset": 0,
+							"meta": "double"
+						}
+					]
+				}
+			]
+		}
+	],
+	"global_constants": [
+		{
+			"name": "UINT8_MAX",
+			"value": 255,
+			"is_bitfield": false
+		},
+		{
+			"name": "UINT16_MAX",
+			"value": 65535,
+			"is_bitfield": false
+		},
+		{
+			"name": "UINT32_MAX",
+			"value": 4294967295,
+			"is_bitfield": false
+		},
+		{
+			"name": "INT8_MIN",
+			"value": -128,
+			"is_bitfield": false
+		},
+		{
+			"name": "INT8_MAX",
+			"value": 127,
+			"is_bitfield": false
+		},
+		{
+			"name": "INT16_MIN",
+			"value": -32768,
+			"is_bitfield": false
+		},
+		{
+			"name": "INT16_MAX",
+			"value": 32767,
+			"is_bitfield": false
+		},
+		{
+			"name": "INT32_MIN",
+			"value": -2147483648,
+			"is_bitfield": false
+		},
+		{
+			"name": "INT32_MAX",
+			"value": 2147483647,
+			"is_bitfield": false
+		},
+		{
+			"name": "INT64_MIN",
+			"value": -9223372036854775808,
+			"is_bitfield": false
+		},
+		{
+			"name": "INT64_MAX",
+			"value": 9223372036854775807,
+			"is_bitfield": false
+		}
+	],
+	"global_enums": [
+		{
+			"name": "Side",
+			"is_bitfield": false,
+			"values": [
+				{
+					"name": "SIDE_LEFT",
+					"value": 0
+				}
+			]
+		}
+	],
+	"utility_functions": [
+		{
+			"name": "sin",
+			"return_type": "float",
+			"category": "math",
+			"is_vararg": false,
+			"hash": 2140049587,
+			"arguments": [
+				{
+					"name": "angle_rad",
+					"type": "float"
+				}
+			]
+		}
+	],
+	"builtin_classes": [
+		{
+			"name": "Vector2",
+			"indexing_return_type": "float",
+			"is_keyed": false,
+			"members": [
+				{
+					"name": "x",
+					"type": "float"
+				}
+			],
+			"constants": [
+				{
+					"name": "ZERO",
+					"type": "Vector2",
+					"value": "Vector2(0, 0)"
+				}
+			],
+			"enums": [
+				{
+					"name": "Axis",
+					"values": [
+						{
+							"name": "AXIS_X",
+							"value": 0
+						}
+					]
+				}
+			],
+			"operators": [
+				{
+					"name": "==",
+					"right_type": "Variant",
+					"return_type": "bool"
+				}
+			],
+			"methods": [
+				{
+					"name": "limit_length",
+					"return_type": "Vector2",
+					"is_vararg": false,
+					"is_const": true,
+					"is_static": false,
+					"hash": 2544004089,
+					"arguments": [
+						{
+							"name": "length",
+							"type": "float",
+							"default_value": "1.0"
+						}
+					]
+				}
+			],
+			"constructors": [
+				{
+					"index": 1,
+					"arguments": [
+						{
+							"name": "from",
+							"type": "Vector2"
+						}
+					]
+				}
+			],
+			"has_destructor": false
+		},
+		{
+			"name": "PackedByteArray",
+			"indexing_return_type": "int",
+			"is_keyed": false,
+			"operators": [
+				{
+					"name": "==",
+					"right_type": "Variant",
+					"return_type": "bool"
+				}
+			],
+			"methods": [
+				{
+					"name": "bsearch",
+					"return_type": "int",
+					"is_vararg": false,
+					"is_const": true,
+					"is_static": false,
+					"hash": 954237325,
+					"hash_compatibility": [
+						3380005890
+					],
+					"arguments": [
+						{
+							"name": "before",
+							"type": "bool",
+							"default_value": "true"
+						}
+					]
+				}
+			],
+			"constructors": [
+				{
+					"index": 1,
+					"arguments": [
+						{
+							"name": "from",
+							"type": "PackedByteArray"
+						}
+					]
+				}
+			],
+			"has_destructor": true
+		}
+	],
+	"classes": [
+		{
+			"name": "Control",
+			"is_refcounted": false,
+			"is_instantiable": true,
+			"inherits": "CanvasItem",
+			"api_type": "core",
+			"constants": [
+				{
+					"name": "NOTIFICATION_RESIZED",
+					"value": 40
+				}
+			],
+			"enums": [
+				{
+					"name": "FocusMode",
+					"is_bitfield": false,
+					"values": [
+						{
+							"name": "FOCUS_NONE",
+							"value": 0
+						}
+					]
+				}
+			],
+			"methods": [
+				{
+					"name": "_get_accessibility_container_name",
+					"is_const": true,
+					"is_static": false,
+					"is_required": false,
+					"is_vararg": false,
+					"is_virtual": true,
+					"hash": 2174079723,
+					"return_value": {
+						"type": "String"
+					},
+					"arguments": [
+						{
+							"name": "node",
+							"type": "Node",
+							"meta": "required"
+						}
+					]
+				},
+				{
+					"name": "get_theme_font_size",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1327056374,
+					"hash_compatibility": [
+						229578101
+					],
+					"return_value": {
+						"type": "int",
+						"meta": "int32"
+					},
+					"arguments": [
+						{
+							"name": "theme_type",
+							"type": "StringName",
+							"default_value": "&\"\""
+						}
+					]
+				}
+			],
+			"signals": [
+				{
+					"name": "gui_input",
+					"arguments": [
+						{
+							"name": "event",
+							"type": "InputEvent"
+						}
+					]
+				}
+			],
+			"properties": [
+				{
+					"type": "float",
+					"name": "anchor_left",
+					"setter": "_set_anchor",
+					"getter": "get_anchor",
+					"index": 0
+				}
+			]
+		},
+		{
+			"name": "Object",
+			"is_refcounted": false,
+			"is_instantiable": true,
+			"api_type": "core",
+			"constants": [
+				{
+					"name": "NOTIFICATION_POSTINITIALIZE",
+					"value": 0
+				}
+			],
+			"enums": [
+				{
+					"name": "ConnectFlags",
+					"is_bitfield": true,
+					"values": [
+						{
+							"name": "CONNECT_DEFERRED",
+							"value": 1
+						}
+					]
+				}
+			],
+			"methods": [
+				{
+					"name": "get_instance_id",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 3905245786,
+					"return_value": {
+						"type": "int",
+						"meta": "uint64"
+					}
+				},
+				{
+					"name": "connect",
+					"is_const": false,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 1518946055,
+					"hash_compatibility": [
+						1469446357
+					],
+					"return_value": {
+						"type": "enum::Error"
+					},
+					"arguments": [
+						{
+							"name": "flags",
+							"type": "int",
+							"meta": "uint32",
+							"default_value": "0"
+						}
+					]
+				}
+			],
+			"signals": [
+				{
+					"name": "script_changed"
+				}
+			]
+		},
+		{
+			"name": "RefCounted",
+			"is_refcounted": true,
+			"is_instantiable": true,
+			"inherits": "Object",
+			"api_type": "core",
+			"methods": [
+				{
+					"name": "get_reference_count",
+					"is_const": true,
+					"is_vararg": false,
+					"is_static": false,
+					"is_virtual": false,
+					"hash": 3905245786,
+					"return_value": {
+						"type": "int",
+						"meta": "int32"
+					}
+				}
+			]
+		}
+	],
+	"singletons": [
+		{
+			"name": "Performance",
+			"type": "Performance"
+		}
+	],
+	"native_structures": [
+		{
+			"name": "AudioFrame",
+			"format": "float left;float right"
+		}
+	]
+}

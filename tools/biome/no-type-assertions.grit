@@ -1,0 +1,20 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+or {
+  TsAsExpression(ty=$type) as $assertion where {
+    $type <: not "const",
+    register_diagnostic(
+      span=$assertion,
+      message="Do not assert a type. Parse the value, narrow it with a check, or build the full value; see AGENTS.md, 'Rules'.",
+      severity="error"
+    )
+  },
+  TsTypeAssertionExpression() as $assertion where {
+    register_diagnostic(
+      span=$assertion,
+      message="Do not assert a type. Parse the value, narrow it with a check, or build the full value; see AGENTS.md, 'Rules'.",
+      severity="error"
+    )
+  }
+}

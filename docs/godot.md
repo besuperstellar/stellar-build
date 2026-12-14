@@ -1,0 +1,91 @@
+# Godot
+
+`@besuperstellar/stellar-build/godot` locates a pinned Godot editor, runs headless imports and tests, manages `.godot/extension_list.cfg`, parses `.gdextension` files, and installs pinned export templates.
+
+## Finding Godot
+
+`findGodot(env, { version, lockPath })` and every CLI command that runs Godot search in this order:
+
+1. The `GODOT` environment variable.
+2. A pinned entry for the current host in `pinned-files.json` named `godot-<version>-*` that defines an executable (fetched first if needed).
+3. `godot` on `PATH`.
+
+The editor must report a matching version. For example, `godot --headless --version` prints `4.7.2.stable.official.ed1daf0bf`, which matches `--version 4.7.2` and rejects `--version 4.7.20`.
+
+A repository that pins the editor in `pinned-files.json` does not require a preinstalled copy of Godot:
+
+```json
+{
+  "name": "godot-4.7.2-macos",
+  "hosts": ["macos-arm64", "macos-x86_64"],
+  "url": "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_macos.universal.zip",
+  "sha256": "…",
+  "size": 170622178,
+  "unpack": { "format": "zip", "executable": "Godot.app/Contents/MacOS/Godot" }
+}
+```
+
+To print the resolved path of the editor:
+
+```sh
+stellar-build godot version --version 4.7.2
+```
+
+This package's own `pinned-files.json` pins Godot 4.7.2 as `godot-4.7.2-macos` (the universal binary for both macOS architectures) and `godot-4.7.2-linux-x86_64`. The integration test in `test/godot-integration.test.ts` resolves Godot through that lock.
+
+## Headless runs
+
+```sh
+# Import the project headless
+stellar-build godot import --version 4.7.2
+
+# Run headless and require a specific line in Godot's output
+stellar-build godot run --version 4.7.2 --expect-line '[start] ready' -- --quit-after 30
+```
+
+Both commands invoke `godot --headless --path <project>` (defaulting to the current directory unless `--project` is passed) and stream Godot's output. A run fails if Godot exits with a non-zero code, terminates with a signal, exceeds `--timeout` (600 seconds by default), or omits a required `--expect-line`. The pure function `godotRunProblems(result, run)` evaluates these checks.
+
+## Extension list and Godot 4.7.2's exit crash
+
+Godot 4.7.2 crashes on exit during a headless run such as `--import` if its startup scan loaded a GDExtension that is not listed in `.godot/extension_list.cfg`. Godot prints `handle_crash: Program crashed with signal 11` and exits with `SIGABRT` (exit code 134 in a shell). Listing the extension in `.godot/extension_list.cfg` avoids the crash and exits 0.
+
+To prevent this:
+
+- `stellar-build godot import` and `stellar-build godot run` regenerate `.godot/extension_list.cfg` before starting Godot.
+- `stellar-build godot extension-list` writes the file on its own, which is useful when a `Makefile` invokes Godot directly.
+
+The generator scans every folder Godot sees for `.gdextension` files and writes their sorted `res://` paths, one per line, in the format Godot expects. The file is rewritten from scratch each time so removed extensions leave no stale entries. If no `.gdextension` files exist, `.godot/extension_list.cfg` is removed.
+
+## Export templates
+
+Export templates are stored in `pinned-files.json` as `extract` entries in the `export-templates` group. Each template is fetched using HTTP range requests against the release's templates archive and verified by its own member SHA-256.
+
+```sh
+# Pin selected export templates from a Godot release
+stellar-build godot export-templates lock --version 4.7.2-stable --only android_release.apk linux_release.x86_64
+
+# Fetch pinned templates and copy them into Godot's export_templates directory
+stellar-build godot export-templates install --version 4.7.2-stable
+```
+
+- `lock` adds one entry per requested template plus `templates/version.txt`, named `godot-4.7.2-template-<file>`. Entries omit `path`, so files stay in the shared cache. Pass `--url` to read the templates archive from another address.
+- `install` fetches the release's entries and copies any missing or changed files into Godot's templates directory (using Godot's dot-separated version name, such as `4.7.2.stable` for `4.7.2-stable`):
+  - **macOS:** `~/Library/Application Support/Godot/export_templates/4.7.2.stable/`
+  - **Linux:** `$XDG_DATA_HOME/godot/export_templates/4.7.2.stable/`, or `~/.local/share/godot/export_templates/4.7.2.stable/` if `XDG_DATA_HOME` is unset
+
+## Exporting for Android
+
+Godot's Android export reads the JDK, Android SDK, and debug keystore paths from its editor settings. `@besuperstellar/stellar-build/android` provides `godotHomeLayout`, `androidEditorSettings`, and `godotToolEnvironment` to run exports with an isolated Godot home directory. See [docs/android.md](android.md).
+
+## Programmatic helpers
+
+### Scanning Godot-visible folders
+
+`godotVisibleFolders(projectRoot)` yields `projectRoot` followed by every subdirectory that Godot scans. Following Godot's own rules, it skips dot-folders and subdirectories containing `.gdignore` or `project.godot`. A `node_modules` directory is yielded so callers can check for it, but its contents are not traversed.
+
+### Parsing `.gdextension` files
+
+- `parseGdextension(text)` parses the `[configuration]`, `[libraries]`, and `[dependencies]` sections. Missing `entry_symbol` or `compatibility_minimum` values are returned as `null` so repositories can enforce their own requirements.
+- `selectLibraryForFeatures(gdextension, features)` picks the library matching Godot 4.7.2's `find_extension_library` rules: among `[libraries]` keys whose feature tags are all present in `features`, it picks the key with the most tags, breaking ties by taking the first key. For example, the macOS arm64 editor provides `macos`, `arm64`, `debug`, and `editor`, among other tags.
+- `namedFiles(gdextension)` lists every library and dependency path referenced in the file across all feature tag combinations.
+- `resolveGdextensionPath(gdextensionPath, named)` converts a referenced path into a project-relative path. Godot resolves `res://` paths from the project root and plain relative paths from the `.gdextension` file's directory.

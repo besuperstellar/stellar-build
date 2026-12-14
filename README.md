@@ -1,0 +1,177 @@
+# stellar-build
+
+`@besuperstellar/stellar-build` is a CLI (`stellar-build`) and TypeScript library for Godot repositories. It keeps builds reproducible without coupling to any specific repository, AWS account, or plugin.
+
+What it handles:
+
+- **Pinned files.** Downloads SHA-256-verified binaries, addons, and assets listed in `pinned-files.json` through a shared local cache.
+- **Godot.** Finds or fetches a pinned Godot editor, writes `.godot/extension_list.cfg`, runs imports and headless tests, and installs pinned export templates.
+- **Godot's GDExtension API.** Derives `extension_api.json` and `gdextension_interface.json` from the pinned editor and outputs the CMake flags `godot-cpp` needs.
+- **Android.** Pins and installs a JDK and Android SDK packages, prints toolchain environment variables, and inspects APKs and `.aar` archives.
+- **Releases and web exports.** Builds reproducible release zips with `SHA256SUMS`, uploads them to S3, and serves web exports with cross-origin isolation headers.
+
+## Installation
+
+Requires Node.js 24 or later. The only runtime dependency is `zod`.
+
+```sh
+pnpm add --save-dev @besuperstellar/stellar-build
+pnpm exec stellar-build --help
+```
+
+## How it works
+
+A repository commits a `pinned-files.json` listing its external files (such as a Godot editor, export templates, addons, models, JDK, or Android SDK packages) with their SHA-256 hashes.
+
+- **Shared cache.** Downloads go through one cache shared across every repository and worktree on the machine: `$STELLAR_BUILD_CACHE`, otherwise `$XDG_CACHE_HOME/stellar-build`, otherwise `~/.cache/stellar-build`.
+- **Full diagnostics.** Every command reports all problems it finds in a single run instead of stopping at the first error.
+- **Exit codes.** `0` when everything succeeded, `1` when a check found a problem, and `2` for a usage or environment error.
+- **Built-in help.** Pass `--help` to `stellar-build` or any subcommand to see its options.
+
+## Commands
+
+### Pinned files
+
+Manage `pinned-files.json`, download verified entries into the cache or repository, and preserve locally built files. Full guide: [docs/pinned-files.md](docs/pinned-files.md).
+
+```sh
+# Fetch every entry for the current platform
+stellar-build fetch
+
+# Verify a group without changing any files on disk
+stellar-build fetch --group export-templates --check
+
+# Add or update an entry in pinned-files.json
+stellar-build lock --name model.task --url https://example.com/model.task --path inputs/model.task
+
+# Keep a locally built file so fetch does not overwrite it
+stellar-build mark-local addons/example/bin/libexample.so
+
+# Print the resolved path of a fetched entry
+stellar-build pinned-path --executable godot-4.7.2-macos
+```
+
+### Godot
+
+Locate a pinned Godot editor, run headless project imports or scripts, and manage export templates. Full guide: [docs/godot.md](docs/godot.md).
+
+```sh
+# Print the path to a Godot 4.7.2 editor (prefers GODOT, then pinned-files.json, then PATH)
+stellar-build godot version --version 4.7.2
+
+# Generate .godot/extension_list.cfg from the project's .gdextension files
+stellar-build godot extension-list
+
+# Import the project headless
+stellar-build godot import --version 4.7.2
+
+# Run headless and fail unless stdout contains the expected line
+stellar-build godot run --version 4.7.2 --expect-line '[test] passed' -- --quit-after 60
+
+# Pin and install export templates
+stellar-build godot export-templates lock --version 4.7.2-stable --only android_release.apk
+stellar-build godot export-templates install --version 4.7.2-stable
+```
+
+### Godot's API
+
+Derive `extension_api.json` and `gdextension_interface.json` from the pinned Godot editor once into the cache and validate them with Zod. Repositories do not need to commit a copy of the API dumps. Full guide: [docs/godot-api.md](docs/godot-api.md).
+
+```sh
+# Print the cache folder holding both API dump files
+stellar-build godot api
+
+# Print the two CMake flags that point godot-cpp at the cached API
+stellar-build godot api --cmake-arguments
+```
+
+### Android
+
+Lock Android SDK packages against Google's repository index, install the pinned JDK and SDK, print environment variables for build tools, and inspect built packages. Full guide: [docs/android.md](docs/android.md).
+
+```sh
+# Pin SDK packages into pinned-files.json and android-sdk.lock.json
+stellar-build android lock-sdk 'platforms;android-36' 'ndk;27.1.12297006'
+
+# Install the pinned JDK, SDK packages, and debug keystore
+stellar-build android setup
+
+# Print JAVA_HOME=... and ANDROID_HOME=... (useful in Makefiles or CI)
+stellar-build android toolchain
+
+# Check an APK against an expectation file, or inspect an .aar as JSON
+stellar-build android inspect build/app.apk --expect android-expectation.json
+stellar-build android inspect build/plugin.aar --json
+```
+
+### Releases, publishing, and web exports
+
+Package deterministic release archives, upload them to an S3 bucket served over HTTPS, and preview web exports locally with cross-origin isolation headers. Full guide: [docs/publishing.md](docs/publishing.md).
+
+```sh
+# Write a reproducible zip and a SHA256SUMS file beside it
+stellar-build release zip --from build/addons/example --folder addons/example --out dist/example.zip
+
+# Upload release files to S3 (remove --dry-run to upload)
+stellar-build publish --bucket example-assets --origin https://assets.example.com --prefix example/v1.0.0 \
+  dist/example.zip dist/SHA256SUMS --dry-run
+
+# Serve a Godot web export with COOP/COEP headers
+stellar-build serve-web build/web --port 8060
+```
+
+## Programmatic API
+
+Repository-specific checks and build scripts can import the same TypeScript modules the CLI uses:
+
+| Entry point                                    | Purpose                                                                                                           |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `@besuperstellar/stellar-build/archives`       | Random-access zip reading, reproducible zip writing, and unpacking `.tar.gz` and `.zip`                           |
+| `@besuperstellar/stellar-build/pinned-files`   | Lock file schema, fetching, SHA-256 verification, shared cache, and local build markers                           |
+| `@besuperstellar/stellar-build/native-library` | ELF and Mach-O header inspection (load alignments, exported symbols, glibc versions, `minos`, architectures)      |
+| `@besuperstellar/stellar-build/godot`          | Godot-visible folder scanning, `.gdextension` parsing, editor discovery, headless execution, and export templates |
+| `@besuperstellar/stellar-build/godot-api`      | API dump generation from the pinned editor, Zod schemas, and `godot-cpp` CMake arguments                          |
+| `@besuperstellar/stellar-build/android`        | Pinned JDK/SDK setup, toolchain paths, Godot Android export settings, and APK/AAR inspection                      |
+| `@besuperstellar/stellar-build/release`        | Reproducible release zips and `SHA256SUMS` generation                                                             |
+| `@besuperstellar/stellar-build/publish`        | S3 bucket uploads through the `aws` CLI                                                                           |
+| `@besuperstellar/stellar-build/web-export`     | Local HTTP server for web exports with cross-origin isolation headers                                             |
+
+```ts
+import { highestGlibc, readNativeLibrary } from '@besuperstellar/stellar-build/native-library'
+import { inspectAndroidPackage, inspectionProblems } from '@besuperstellar/stellar-build/android'
+```
+
+### JSON schemas
+
+Generated JSON schemas ship with the package for editor validation and autocompletion:
+
+- `@besuperstellar/stellar-build/schemas/pinned-files.schema.json`
+- `@besuperstellar/stellar-build/schemas/inspection-expectation.schema.json`
+
+## Documentation
+
+| Document                                             | Covers                                                                              |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [docs/pinned-files.md](docs/pinned-files.md)         | Lock format, cache layout, groups, and local build markers                          |
+| [docs/godot.md](docs/godot.md)                       | Editor resolution, headless execution, `.gdextension` parsing, and export templates |
+| [docs/godot-api.md](docs/godot-api.md)               | Cached API dumps, strict Zod schemas, and `godot-cpp` CMake integration             |
+| [docs/android.md](docs/android.md)                   | SDK locking, toolchain setup, and APK/AAR inspection rules                          |
+| [docs/publishing.md](docs/publishing.md)             | Reproducible release zips, S3 publishing, and web export serving                    |
+| [docs/responsibilities.md](docs/responsibilities.md) | Package architecture, what stays in each repository, and what is out of scope       |
+
+## Developing
+
+```sh
+make          # Run make check, then make test
+make check    # Run Biome, tsc, and verify schemas/ matches the Zod schemas
+make test     # Run the Vitest test suite
+make schemas  # Regenerate schemas/*.schema.json from the Zod schemas
+make dist     # Build dist/ and create the npm tarball in dist-pack/
+make clean    # Remove dist/ and dist-pack/
+```
+
+See [AGENTS.md](AGENTS.md) for the directory layout, coding rules, and integration tests.
+
+## License
+
+MIT

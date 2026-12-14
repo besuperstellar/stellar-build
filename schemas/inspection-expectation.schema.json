@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unpkg.com/@besuperstellar/stellar-build@0.1.0/schemas/inspection-expectation.schema.json",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "about": {
+      "type": "string"
+    },
+    "plugins": {
+      "description": "Each Godot plugin the manifest must declare, with its class.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "onlyThesePlugins": {
+      "description": "Rejects any Godot plugin that plugins does not name.",
+      "type": "boolean"
+    },
+    "classes": {
+      "description": "Classes the package must define, as com/example/Name.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[^./;\\s][^.;\\s]*$"
+      }
+    },
+    "forbiddenClasses": {
+      "description": "Classes the package must not define.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[^./;\\s][^.;\\s]*$"
+      }
+    },
+    "nativeLibraries": {
+      "description": "Native libraries the package must hold, by full path.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "onlyTheseNativeLibraries": {
+      "description": "Rejects any native library that nativeLibraries does not name.",
+      "type": "boolean"
+    },
+    "forbiddenNativeLibraries": {
+      "description": "File names no native library may have, in any folder.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[^/]+$"
+      }
+    },
+    "declaredSystemLibraries": {
+      "description": "Libraries the manifest must name in <uses-native-library>.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "exportedSymbols": {
+      "description": "Symbols each native library, by full path, must export.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "permissions": {
+      "description": "Permissions the manifest must name in <uses-permission>.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "exportedLauncher": {
+      "description": "Requires a launcher activity, with every launcher activity exported.",
+      "type": "boolean"
+    },
+    "nativeLibraryPageSize": {
+      "description": "Requires each native library's PT_LOAD alignments to be multiples of this, and in an APK a stored library's data to start at a multiple of it.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "assets": {
+      "description": "Files the package must hold, by full path.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "additionalProperties": false,
+  "title": "Inspection expectation",
+  "description": "What stellar-build android inspect --expect checks an APK or .aar against."
+}

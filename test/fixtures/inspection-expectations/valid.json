@@ -1,0 +1,16 @@
+{
+  "$schema": "../../../schemas/inspection-expectation.schema.json",
+  "plugins": { "HandLandmarks": "com.example.handlandmarks.rknn.HandLandmarks" },
+  "onlyThesePlugins": true,
+  "classes": ["com/example/handlandmarks/rknn/HandLandmarks"],
+  "forbiddenClasses": ["com/example/handlandmarks/mediapipe/HandLandmarks"],
+  "nativeLibraries": ["jni/arm64-v8a/libhand_landmarks_rknn.so"],
+  "onlyTheseNativeLibraries": true,
+  "forbiddenNativeLibraries": ["librknnrt.so"],
+  "declaredSystemLibraries": ["librknnrt.so"],
+  "exportedSymbols": { "jni/arm64-v8a/libhand_landmarks_rknn.so": ["JNI_OnLoad"] },
+  "permissions": ["android.permission.CAMERA"],
+  "exportedLauncher": true,
+  "nativeLibraryPageSize": 16384,
+  "assets": []
+}

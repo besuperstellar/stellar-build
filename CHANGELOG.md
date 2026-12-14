@@ -1,0 +1,19 @@
+# Changelog
+
+## 0.1.0
+
+The first version.
+
+- `@besuperstellar/stellar-build/archives`: zip reading from files and by HTTP range requests, ZIP64 and symlinks
+  included; reproducible zip writing; unpacking `.tar.gz` and `.zip`.
+- `@besuperstellar/stellar-build/pinned-files`: `pinned-files.json` and its JSON Schema; `fetch`, `lock`,
+  `mark-local` and `pinned-path`; the shared cache, with resumed downloads and one writer per hash.
+- `@besuperstellar/stellar-build/native-library`: ELF and Mach-O headers.
+- `@besuperstellar/stellar-build/godot`: the folders Godot scans, `.gdextension` files, finding a pinned or
+  installed Godot, headless runs that write the extension list first, export templates pinned by SHA-256.
+- `@besuperstellar/stellar-build/godot-api`: `godot api`, which derives `extension_api.json` and
+  `gdextension_interface.json` from the pinned Godot editor into the cache; strict Zod schemas of both files and
+  their types; `godotCppCmakeArguments`, the flags that build godot-cpp against them.
+- `@besuperstellar/stellar-build/android`: `android lock-sdk`, `setup`, `toolchain` and `inspect`;
+  `InspectedPackage` and the expectation file with its JSON Schema; Godot's Android export settings.
+- `@besuperstellar/stellar-build/release`, `publish` and `web-export`: `release zip`, `publish` and `serve-web`.
