@@ -33,9 +33,10 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
           registry-url: "https://registry.npmjs.org"
 
-      # Trusted publishing needs npm 11.5.1 or newer.
-      - name: Install npm 11.5.1 or newer
-        run: npm install --global 'npm@>=11.5.1'
+      # Trusted publishing needs npm 11.5.1 or newer. The major is pinned, since npm 12 changed how publish reads
+      # its argument, and the next major could change publishing again.
+      - name: Install npm 12
+        run: npm install --global 'npm@^12.2.3'
 
       - name: make check test dist
         run: make check test dist
@@ -43,6 +44,7 @@ jobs:
       # npm tries trusted publishing (OIDC) first, and falls back to NODE_AUTH_TOKEN. The package's first
       # version needs the token: npm sets a trusted publisher only on a package that exists.
       - name: Publish
-        run: npm publish dist-pack/*.tgz --provenance --access public
+        # Without ./, npm 12 reads dist-pack/<file> as a GitHub repository and refuses to fetch it.
+        run: npm publish ./dist-pack/*.tgz --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_FIRST_PUBLISH_TOKEN }}
