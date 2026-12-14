@@ -1,16 +1,16 @@
-import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { join, relative, sep } from 'node:path'
-import { godotVisibleFolders } from './visible-folders.ts'
+import { scanGodotProject } from './visible-folders.ts'
 
 export const EXTENSION_LIST = '.godot/extension_list.cfg'
 
 /** Returns the `res://` paths of the `.gdextension` files in the folders Godot scans, sorted. */
 export async function visibleGdextensions(projectRoot: string): Promise<string[]> {
   const found: string[] = []
-  for await (const folder of godotVisibleFolders(projectRoot)) {
-    for (const entry of await readdir(folder, { withFileTypes: true })) {
-      if (!entry.isFile() || !entry.name.endsWith('.gdextension')) continue
-      const path = relative(projectRoot, join(folder, entry.name)).split(sep).join('/')
+  for await (const folder of scanGodotProject(projectRoot)) {
+    for (const name of folder.files) {
+      if (!name.endsWith('.gdextension')) continue
+      const path = relative(projectRoot, join(folder.path, name)).split(sep).join('/')
       found.push(`res://${path}`)
     }
   }

@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -29,6 +29,29 @@ describe('visibleGdextensions', () => {
       'res://addons/example/example.gdextension',
       'res://addons/typescript/typescript.gdextension',
     ])
+  })
+
+  it('lists extensions through links by their paths through the link, as Godot loads them', async () => {
+    const root = await project()
+    const outside = await mkdtemp(join(tmpdir(), 'extension-list-outside-'))
+    await write(join(outside, 'addon/linked.gdextension'))
+    await write(join(outside, 'single.gdextension'))
+    await write(join(root, 'addons/.keep'))
+    await symlink(join(outside, 'addon'), join(root, 'addons/linked'))
+    await symlink(join(outside, 'single.gdextension'), join(root, 'addons/single.gdextension'))
+    await symlink(join(outside, 'missing.gdextension'), join(root, 'addons/broken.gdextension'))
+    expect(await visibleGdextensions(root)).toEqual([
+      'res://addons/linked/linked.gdextension',
+      'res://addons/single.gdextension',
+    ])
+  })
+
+  it('reads the files directly in node_modules and nothing below it, and skips dot-files', async () => {
+    const root = await project()
+    await write(join(root, 'node_modules/direct.gdextension'))
+    await write(join(root, 'node_modules/pkg/deep.gdextension'))
+    await write(join(root, 'addons/.hidden.gdextension'))
+    expect(await visibleGdextensions(root)).toEqual(['res://node_modules/direct.gdextension'])
   })
 })
 

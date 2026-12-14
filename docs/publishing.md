@@ -23,6 +23,8 @@ Useful options:
 - **Merging multiple trees:** pass `--from` multiple times to combine outputs from several CI jobs. If the same path appears in more than one tree, its bytes must match.
 - **Validating `.gdextension` files:** pass `--gdextension` to name a `.gdextension` file inside the input trees. Every library and dependency it references must be present in the packaged files.
 
+A symlink in an input tree is an error: a release zip holds regular files only.
+
 All validation errors are reported together, and nothing is written unless every check passes.
 
 Consumers lock the release with the matching `--folder` value: a zip built with `--folder addons/example` corresponds to an `unzip` entry with `"unzip": { "folder": "addons/example" }` in `pinned-files.json`.

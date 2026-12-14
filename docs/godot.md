@@ -56,6 +56,8 @@ To prevent this:
 
 The generator scans every folder Godot sees for `.gdextension` files and writes their sorted `res://` paths, one per line, in the format Godot expects. The file is rewritten from scratch each time so removed extensions leave no stale entries. If no `.gdextension` files exist, `.godot/extension_list.cfg` is removed.
 
+The scan follows symlinks as Godot's does (see [Scanning Godot-visible folders](#scanning-godot-visible-folders)). A test project that links a built addon in, such as `test/addons/example -> ../../build/addons/example`, gets the extension listed under the link's path and needs no list of its own.
+
 ## Export templates
 
 Export templates are stored in `pinned-files.json` as `extract` entries in the `export-templates` group. Each template is fetched using HTTP range requests against the release's templates archive and verified by its own member SHA-256.
@@ -81,7 +83,16 @@ Godot's Android export reads the JDK, Android SDK, and debug keystore paths from
 
 ### Scanning Godot-visible folders
 
-`godotVisibleFolders(projectRoot)` yields `projectRoot` followed by every subdirectory that Godot scans. Following Godot's own rules, it skips dot-folders and subdirectories containing `.gdignore` or `project.godot`. A `node_modules` directory is yielded so callers can check for it, but its contents are not traversed.
+`godotVisibleFolders(projectRoot)` yields `projectRoot` followed by every subdirectory that Godot scans. Following Godot's own rules, it skips dot-folders and subdirectories containing `.gdignore` or `project.godot`. A `node_modules` directory is yielded so callers can check for it, but its subdirectories are not entered; the extension list still reads the files directly inside it.
+
+Symlinks count as what they point at, as in Godot 4.7.2's `DirAccessUnix::get_next`, which follows a link with `stat()`:
+
+- **A symlinked folder is entered** under the link's path, even when it points outside the project, and the same skip rules apply inside it. Two links to one folder are two paths to Godot, so both are scanned.
+- **A symlinked file is a file,** so a `.gdextension` link is listed by its path through the link.
+- **A broken link is ignored.** Godot lists it as a file, but a `.gdextension` that can't be read is no extension to list.
+- **A loop of links is entered once.** A folder whose real path is already among the folders above it is not entered again. Godot has no such guard and follows a loop until the path is too long.
+
+The scan follows links because its job is to predict Godot. stellar-build's own installs still refuse them: `unzip` entries reject symlink members and `unpack` keeps every link inside its destination ([docs/pinned-files.md](pinned-files.md)), and `release zip` rejects symlinks in its trees ([docs/publishing.md](publishing.md)).
 
 ### Parsing `.gdextension` files
 

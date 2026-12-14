@@ -1,5 +1,16 @@
 import { execFile } from 'node:child_process'
-import { cp, mkdtemp, readdir, readlink, rm } from 'node:fs/promises'
+import {
+  access,
+  cp,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  readlink,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises'
 import { homedir, tmpdir } from 'node:os'
 import { basename, dirname, join, relative } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -137,6 +148,56 @@ describe.runIf(process.env.STELLAR_BUILD_GODOT_CPP_TEST === '1')(
       expect(await folderDigest(godotCppSource)).toEqual(before)
 
       const project = join(fixture, 'project')
+      const imported = await godotImportCommand(
+        ['--version', '4.7.2', '--lock', PACKAGE_LOCK],
+        context(project),
+      )
+      expect(imported.problems).toEqual([])
+      const ran = await godotRunCommand(
+        ['--version', '4.7.2', '--lock', PACKAGE_LOCK, '--expect-line', EXPECTED_LINE],
+        context(project),
+      )
+      expect(ran.problems).toEqual([])
+    })
+
+    it('loads the extension from a symlinked addon folder, with the list stellar-build writes', {
+      timeout: BUILD_TIMEOUT,
+    }, async () => {
+      const builtLibraries = join(work, 'host/fixture/project/bin')
+      await access(builtLibraries).catch(() => {
+        throw new Error(`${builtLibraries} is missing: the host build test runs first`)
+      })
+      // The addon sits outside the project, as a test project links a built addon in. Godot writes
+      // its .uid files beside the .gdextension there.
+      const addon = join(work, 'linked/addon')
+      const project = join(work, 'linked/project')
+      await cp(builtLibraries, join(addon, 'bin'), { recursive: true })
+      await writeFile(
+        join(addon, 'godot_cpp_fixture.gdextension'),
+        [
+          '[configuration]',
+          '',
+          'entry_symbol = "godot_cpp_fixture_init"',
+          'compatibility_minimum = "4.7"',
+          '',
+          '[libraries]',
+          '',
+          'macos = "res://addons/fixture/bin/libgodot_cpp_fixture.dylib"',
+          'linux.x86_64 = "res://addons/fixture/bin/libgodot_cpp_fixture.so"',
+          '',
+        ].join('\n'),
+      )
+      await mkdir(join(project, 'addons'), { recursive: true })
+      for (const file of ['project.godot', 'main.gd', 'main.tscn']) {
+        await cp(join(FIXTURE, 'project', file), join(project, file))
+      }
+      await symlink(addon, join(project, 'addons/fixture'))
+
+      const listed = await godotExtensionListCommand([], context(project))
+      expect(listed.problems).toEqual([])
+      expect(await readFile(join(project, '.godot/extension_list.cfg'), 'utf8')).toBe(
+        'res://addons/fixture/godot_cpp_fixture.gdextension\n',
+      )
       const imported = await godotImportCommand(
         ['--version', '4.7.2', '--lock', PACKAGE_LOCK],
         context(project),

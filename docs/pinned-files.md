@@ -151,6 +151,7 @@ Multiple processes, repositories, and worktrees can use the cache simultaneously
 - **One writer per hash.** A downloading process acquires `files/<sha256>.lock` via exclusive file creation and writes its PID into it. Other processes needing the same file wait until the download finishes. Stale locks owned by dead processes are taken over automatically.
 - **Resumable downloads.** Interrupted downloads resume with `Range: bytes=<size>-`. HTTP `206` appends, HTTP `200` restarts from byte 0, and HTTP `416` triggers a hash check in case the file is already complete.
 - **Atomic unpacking.** Archives unpack into a temporary directory beside the destination in `unpacked/` and move into place with a rename. If two processes race to unpack the same archive, the second rename sees the existing directory and deletes its temporary copy.
+- **Contained symlinks.** Unpacking keeps an archive's symlinks only when they resolve inside the destination, including through other links, and never writes through a link it extracted.
 
 ### Seeding from another cache
 
@@ -176,6 +177,8 @@ If either state file fails schema validation, `stellar-build` logs a warning, tr
 An `unzip` entry synchronizes the repository folder at `path` to match `folder/` inside the zip archive. `fetch` writes missing or changed files and deletes files that are no longer in the zip.
 
 `fetch` preserves `.uid` and `.import` files sitting beside files that exist in the zip, since Godot generates those files next to addon assets.
+
+A symlink member under `folder/` is an error: an `unzip` entry installs regular files only.
 
 ## Local builds
 
