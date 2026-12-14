@@ -94,7 +94,7 @@ Pass `--port 0` to bind an available ephemeral port. The first line printed to s
 
 ## Releasing `@besuperstellar/stellar-build`
 
-`@besuperstellar/stellar-build` publishes to the public npm registry from GitHub Actions with provenance via npm trusted publishing. The `release.yml` workflow triggers on `v*` tags, verifies the tag matches `v` plus `package.json`'s `version`, runs `make check test dist`, and executes `npm publish --provenance` using GitHub's OIDC token. After the first publish, no npm token is stored in GitHub secrets. A ruleset lets only repository admins create, update, or delete `v*` tags, since any `v*` tag publishes.
+`@besuperstellar/stellar-build` publishes to the public npm registry from GitHub Actions with provenance via npm trusted publishing. The `release.yml` workflow triggers on `v*` tags, verifies the tag matches `v` plus `package.json`'s `version`, runs `make check test dist`, and executes `npm publish --provenance` using GitHub's OIDC token. No npm token is stored in GitHub secrets. npmjs.com trusts the workflow `release.yml` of `besuperstellar/stellar-build`, and the release job needs `id-token: write` for the exchange. A ruleset lets only repository admins create, update, or delete `v*` tags, since any `v*` tag publishes.
 
 ### Routine releases
 
@@ -104,12 +104,10 @@ Pass `--port 0` to bind an available ephemeral port. The first line printed to s
 
 Before 1.0, any change to the lock format, the expectation file format, or `InspectedPackage` requires a minor version bump so generated schemas receive a new `$id`.
 
-### The first publish
+### How the first version was published
 
-npm sets a trusted publisher only on a package that already exists, and trusted publishing can't create a package. So the first version, `0.1.0`, publishes from `release.yml` with a short-lived token, and trusted publishing takes over from the next version:
+npm sets a trusted publisher only on a package that already exists, and trusted publishing can't create a package. So `0.1.0` published from `release.yml` with a short-lived, bypass-2FA granular token passed as `NODE_AUTH_TOKEN`, which npm uses only when trusted publishing fails. The trusted publisher was added before `0.1.1`, which published through OIDC, and the token and its secret were deleted.
 
-1. On npmjs.com, create a granular access token: **Read and write** on the `@besuperstellar` scope, **Bypass 2FA** on (CI can't answer a 2FA prompt), and the shortest expiry offered. Bypass-2FA tokens can publish directly until npm removes that, expected in January 2027.
-2. Add it to the repository as the Actions secret `NPM_FIRST_PUBLISH_TOKEN`. The `Publish` step passes it as `NODE_AUTH_TOKEN`; npm tries trusted publishing first, finds no trusted publisher, and uses the token.
-3. Push the `v0.1.0` tag. `release.yml` publishes `0.1.0` with provenance, since the repository is public.
-4. On npmjs.com, in the package's settings, add a trusted publisher for GitHub Actions: repository `besuperstellar/stellar-build`, workflow `release.yml`. A new trusted publisher must publish within 2 days, or it expires, so add it close to the next release, or add it again then.
-5. Delete the secret, then revoke the token on npmjs.com. Without the secret, `NODE_AUTH_TOKEN` is empty and every publish goes through trusted publishing.
+Creating the package, npm also published `0.0.0-stage`, a placeholder for staged publishing. No dist-tag points at it.
+
+The trusted publisher can be changed on npmjs.com, under the package's **Settings** → **Trusted publishing**, or with `npm trust github`. npm doesn't check the fields when they're saved, so a wrong repository or workflow name shows up only when a release fails.
