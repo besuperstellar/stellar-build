@@ -1,27 +1,69 @@
 # stellar-build
 
-`@besuperstellar/stellar-build` is a CLI (`stellar-build`) and TypeScript library for Godot repositories. It keeps builds reproducible without coupling to any specific repository, AWS account, or plugin.
+`@besuperstellar/stellar-build` is a CLI (`stellar-build`) and TypeScript library for Godot repositories. It downloads SHA-256-pinned tools and assets through a shared cache, runs Godot headless, derives GDExtension API files from the pinned editor, sets up and inspects Android builds, and packages and publishes releases without coupling to any specific repository, AWS account, or plugin.
 
-What it handles:
+## Requirements and installation
 
-- **Pinned files.** Downloads SHA-256-verified binaries, addons, and assets listed in `pinned-files.json` through a shared local cache.
-- **Godot.** Finds or fetches a pinned Godot editor, writes `.godot/extension_list.cfg`, runs imports and headless tests, and installs pinned export templates.
-- **Godot's GDExtension API.** Derives `extension_api.json` and `gdextension_interface.json` from the pinned editor and outputs the CMake flags `godot-cpp` needs.
-- **Android.** Pins and installs a JDK and Android SDK packages, prints toolchain environment variables, and inspects APKs and `.aar` archives.
-- **Releases and web exports.** Builds reproducible release zips with `SHA256SUMS`, uploads them to S3, and serves web exports with cross-origin isolation headers.
-
-## Installation
-
-Requires Node.js 24 or later. The only runtime dependency is `zod`.
+- **Node.js 24 or later.** The only runtime dependency is `zod`.
+- **Supported hosts:** `macos-arm64`, `macos-x86_64`, and `linux-x86_64`. Hosts outside this list still fetch entries without a `hosts` restriction.
+- **Optional external tools:** `aws` for `publish`, `aapt2` from Android SDK build-tools for `android inspect` on APKs, and `GH_TOKEN`, `GITHUB_TOKEN`, or `gh` for private GitHub release assets.
 
 ```sh
+# With pnpm
 pnpm add --save-dev @besuperstellar/stellar-build
 pnpm exec stellar-build --help
+
+# Or with npm
+npm install --save-dev @besuperstellar/stellar-build
+npx stellar-build --help
 ```
+
+## Quick start
+
+1. Pin a Godot editor (or any asset or addon) in `pinned-files.json`:
+
+   ```sh
+   stellar-build lock --name godot-4.7.2-macos --host macos-arm64 --host macos-x86_64 \
+     --url https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_macos.universal.zip \
+     --unpack zip --unpack-executable Godot.app/Contents/MacOS/Godot
+   ```
+
+   This creates or updates `pinned-files.json`:
+
+   ```json
+   {
+     "$schema": "./node_modules/@besuperstellar/stellar-build/schemas/pinned-files.schema.json",
+     "files": [
+       {
+         "name": "godot-4.7.2-macos",
+         "hosts": ["macos-arm64", "macos-x86_64"],
+         "url": "https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_macos.universal.zip",
+         "sha256": "c58a24e31d720be9d62f60cb5627c4e695fb72f21b0cfe1bc9ccaa9a3b3ba63e",
+         "size": 170622178,
+         "unpack": {
+           "format": "zip",
+           "executable": "Godot.app/Contents/MacOS/Godot"
+         }
+       }
+     ]
+   }
+   ```
+
+2. Fetch every entry for the current host into the shared cache and repository:
+
+   ```sh
+   stellar-build fetch
+   ```
+
+3. Run Godot headless using the pinned editor:
+
+   ```sh
+   stellar-build godot import --version 4.7.2
+   ```
 
 ## How it works
 
-A repository commits a `pinned-files.json` listing its external files (such as a Godot editor, export templates, addons, models, JDK, or Android SDK packages) with their SHA-256 hashes.
+A repository commits `pinned-files.json` listing external binaries, export templates, addons, models, JDKs, and Android SDK packages with their SHA-256 hashes.
 
 - **Shared cache.** Downloads go through one cache shared across every repository and worktree on the machine: `$STELLAR_BUILD_CACHE`, otherwise `$XDG_CACHE_HOME/stellar-build`, otherwise `~/.cache/stellar-build`.
 - **Full diagnostics.** Every command reports all problems it finds in a single run instead of stopping at the first error.
@@ -65,7 +107,7 @@ stellar-build godot extension-list
 # Import the project headless
 stellar-build godot import --version 4.7.2
 
-# Run headless and fail unless stdout contains the expected line
+# Run headless and fail unless Godot's output contains the expected line
 stellar-build godot run --version 4.7.2 --expect-line '[test] passed' -- --quit-after 60
 
 # Pin and install export templates
@@ -96,7 +138,7 @@ stellar-build android lock-sdk 'platforms;android-36' 'ndk;27.1.12297006'
 # Install the pinned JDK, SDK packages, and debug keystore
 stellar-build android setup
 
-# Print JAVA_HOME=... and ANDROID_HOME=... (useful in Makefiles or CI)
+# Print JAVA_HOME=... and ANDROID_HOME=... for a Makefile or CI job
 stellar-build android toolchain
 
 # Check an APK against an expectation file, or inspect an .aar as JSON
@@ -106,13 +148,13 @@ stellar-build android inspect build/plugin.aar --json
 
 ### Releases, publishing, and web exports
 
-Package deterministic release archives, upload them to an S3 bucket served over HTTPS, and preview web exports locally with cross-origin isolation headers. Full guide: [docs/publishing.md](docs/publishing.md).
+Package reproducible release archives, upload them to an S3 bucket served over HTTPS, and preview web exports locally with cross-origin isolation headers. Full guide: [docs/publishing.md](docs/publishing.md).
 
 ```sh
 # Write a reproducible zip and a SHA256SUMS file beside it
 stellar-build release zip --from build/addons/example --folder addons/example --out dist/example.zip
 
-# Upload release files to S3 (remove --dry-run to upload)
+# Upload release files to S3; remove --dry-run to upload
 stellar-build publish --bucket example-assets --origin https://assets.example.com --prefix example/v1.0.0 \
   dist/example.zip dist/SHA256SUMS --dry-run
 
@@ -122,7 +164,7 @@ stellar-build serve-web build/web --port 8060
 
 ## Programmatic API
 
-Repository-specific checks and build scripts can import the same TypeScript modules the CLI uses:
+Repository-specific checks and build scripts can import the same TypeScript modules the CLI uses. The package has no root export; always import a subpath (`@besuperstellar/stellar-build/<module>`):
 
 | Entry point                                    | Purpose                                                                                                           |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -137,8 +179,12 @@ Repository-specific checks and build scripts can import the same TypeScript modu
 | `@besuperstellar/stellar-build/web-export`     | Local HTTP server for web exports with cross-origin isolation headers                                             |
 
 ```ts
+import { readFile } from 'node:fs/promises'
 import { highestGlibc, readNativeLibrary } from '@besuperstellar/stellar-build/native-library'
-import { inspectAndroidPackage, inspectionProblems } from '@besuperstellar/stellar-build/android'
+
+const library = readNativeLibrary(await readFile('build/libexample.so'))
+if ('problem' in library) throw new Error(library.problem)
+console.log('highest glibc:', highestGlibc(library))
 ```
 
 ### JSON schemas
@@ -147,6 +193,14 @@ Generated JSON schemas ship with the package for editor validation and autocompl
 
 - `@besuperstellar/stellar-build/schemas/pinned-files.schema.json`
 - `@besuperstellar/stellar-build/schemas/inspection-expectation.schema.json`
+
+Reference them from `pinned-files.json` or an Android expectation file via `$schema`:
+
+```json
+{
+  "$schema": "./node_modules/@besuperstellar/stellar-build/schemas/pinned-files.schema.json"
+}
+```
 
 ## Documentation
 
