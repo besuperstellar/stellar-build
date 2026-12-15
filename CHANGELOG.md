@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.4
 
 - `stellar-build native-library floor <library>… [--macos <version>] [--glibc <version>]` prints what each library
   requires and checks it against the floor for its format: every Mach-O slice's `minos` against `--macos`, an ELF
@@ -14,6 +14,7 @@
   so a CI job that exports for one platform downloads only its templates. It takes the names `lock --only` takes,
   and a name the lock doesn't pin is a problem. Without `--only`, it installs every pinned template, as before.
 - `requestedTemplateNames` and `selectNamedTemplates` in `@besuperstellar/stellar-build/godot`.
+- The JSON Schemas' `$id` names 0.1.4.
 
 ## 0.1.3
 
