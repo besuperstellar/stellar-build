@@ -1,14 +1,21 @@
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { serveBytes, startServer, type TestServer } from '../../test/support/http-server.ts'
 import { writeReproducibleZip } from '../archives/zip-writer.ts'
 import type { CommandContext } from '../command.ts'
-import { parseLock, type Sha256, Sha256Schema } from '../pinned-files/lock.ts'
+import { cacheFolders } from '../pinned-files/cache.ts'
+import { type PinnedFile, parseLock, type Sha256, Sha256Schema } from '../pinned-files/lock.ts'
 import { exportTemplatesInstallCommand, exportTemplatesLockCommand } from './commands.ts'
-import { godotTemplatesFolder, parseGodotRelease, planTemplateInstall } from './export-templates.ts'
+import {
+  godotTemplatesFolder,
+  parseGodotRelease,
+  planTemplateInstall,
+  requestedTemplateNames,
+  selectNamedTemplates,
+} from './export-templates.ts'
 
 let server: TestServer | null = null
 
@@ -199,6 +206,80 @@ describe('godot export-templates lock, then install', () => {
     ])
   })
 
+  async function lockEveryTemplate() {
+    const set = await setUp()
+    const locked = await exportTemplatesLockCommand(
+      [
+        '--version',
+        '4.7.2-stable',
+        '--only',
+        'android_release.apk',
+        'linux_release.x86_64',
+        'web_release.zip',
+        '--url',
+        set.url,
+      ],
+      set.context,
+    )
+    expect(locked.problems).toEqual([])
+    // A cache the lock didn't fill, so the install has to fetch what it copies.
+    const freshCache = {
+      ...set.context,
+      env: { ...set.context.env, STELLAR_BUILD_CACHE: join(set.work, 'install-cache') },
+    }
+    return { ...set, freshCache, folder: godotTemplatesFolder(set.context.env, '4.7.2-stable') }
+  }
+
+  it('installs only the templates --only names, and version.txt, fetching nothing else', async () => {
+    const { freshCache, folder } = await lockEveryTemplate()
+    const installed = await exportTemplatesInstallCommand(
+      ['--version', '4.7.2-stable', '--only', 'web_release.zip'],
+      freshCache,
+    )
+    expect(installed.problems).toEqual([])
+    expect((await readdir(folder)).sort()).toEqual(['version.txt', 'web_release.zip'])
+    const fetched = await readdir(cacheFolders(freshCache.env, freshCache.homeDirectory).files)
+    expect(fetched.filter(name => /^[0-9a-f]{64}$/.test(name)).sort()).toEqual(
+      [sha256(TEMPLATES['version.txt']), sha256(TEMPLATES['web_release.zip'])].sort(),
+    )
+  })
+
+  it('takes the names after the first --only value as positionals, as lock does', async () => {
+    const { freshCache, folder } = await lockEveryTemplate()
+    const installed = await exportTemplatesInstallCommand(
+      ['--version', '4.7.2-stable', '--only', 'android_release.apk', 'linux_release.x86_64'],
+      freshCache,
+    )
+    expect(installed.problems).toEqual([])
+    expect((await readdir(folder)).sort()).toEqual([
+      'android_release.apk',
+      'linux_release.x86_64',
+      'version.txt',
+    ])
+  })
+
+  it('names each template the lock does not pin, and installs nothing', async () => {
+    const { freshCache, folder } = await lockEveryTemplate()
+    const installed = await exportTemplatesInstallCommand(
+      ['--version', '4.7.2-stable', '--only', 'web_release.zip', 'nope.apk'],
+      freshCache,
+    )
+    expect(installed.problems).toEqual([
+      'pinned-files.json pins no template nope.apk for 4.7.2-stable: run stellar-build godot ' +
+        'export-templates lock --version 4.7.2-stable --only nope.apk',
+    ])
+    await expect(readdir(folder)).rejects.toThrow('ENOENT')
+  })
+
+  it('treats a name without --only as a usage error', async () => {
+    const { freshCache } = await lockEveryTemplate()
+    const result = await exportTemplatesInstallCommand(
+      ['--version', '4.7.2-stable', 'web_release.zip'],
+      freshCache,
+    )
+    expect(result.usageError).toBe(true)
+  })
+
   it('treats a version without a status, or no --only, as a usage error', async () => {
     const { context } = await setUp()
     const noStatus = await exportTemplatesLockCommand(
@@ -208,5 +289,36 @@ describe('godot export-templates lock, then install', () => {
     expect(noStatus.usageError).toBe(true)
     const noOnly = await exportTemplatesLockCommand(['--version', '4.7.2-stable'], context)
     expect(noOnly.usageError).toBe(true)
+  })
+})
+
+describe('requestedTemplateNames and selectNamedTemplates', () => {
+  function templateEntries(fileNames: readonly string[]): PinnedFile[] {
+    const parsed = parseLock({
+      files: fileNames.map(fileName => ({
+        name: `godot-4.7.2-template-${fileName}`,
+        group: 'export-templates',
+        url: 'https://example.com/templates.tpz',
+        extract: { member: `templates/${fileName}`, sha256: sha256(fileName) },
+      })),
+    })
+    if (!parsed.ok) throw new Error(parsed.problems.join('\n'))
+    return parsed.files
+  }
+
+  it('collapses duplicates and adds version.txt once', () => {
+    expect(requestedTemplateNames(['a.zip'], ['b.zip', 'a.zip', 'version.txt'])).toEqual([
+      'a.zip',
+      'b.zip',
+      'version.txt',
+    ])
+  })
+
+  it('splits the named entries from the names no entry pins', () => {
+    const entries = templateEntries(['a.zip', 'b.zip', 'version.txt'])
+    expect(selectNamedTemplates(entries, ['b.zip', 'nope.zip', 'version.txt'])).toEqual({
+      entries: [entries[1], entries[2]],
+      unpinned: ['nope.zip'],
+    })
   })
 })

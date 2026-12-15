@@ -17,6 +17,8 @@ export {
   planTemplateInstall,
   planTemplateLockEntries,
   readTemplatesFolder,
+  requestedTemplateNames,
+  selectNamedTemplates,
   selectTemplateEntries,
   type TemplateCopy,
   templateFileName,

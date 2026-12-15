@@ -113,6 +113,9 @@ stellar-build godot run --version 4.7.2 --expect-line '[test] passed' -- --quit-
 # Pin and install export templates
 stellar-build godot export-templates lock --version 4.7.2-stable --only android_release.apk
 stellar-build godot export-templates install --version 4.7.2-stable
+
+# Install only the templates one CI job needs
+stellar-build godot export-templates install --version 4.7.2-stable --only android_release.apk
 ```
 
 ### Godot's API

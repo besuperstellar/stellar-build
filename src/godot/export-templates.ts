@@ -19,6 +19,7 @@ import { sha256File } from '../sha256-file.ts'
 
 export const EXPORT_TEMPLATES_GROUP = 'export-templates'
 const MEMBER_FOLDER = 'templates/'
+const VERSION_FILE = 'version.txt'
 
 /** A Godot release, as its tag names it (`4.7.2-stable`), and the names derived from it. */
 export type GodotRelease = {
@@ -110,6 +111,36 @@ export function selectTemplateEntries(
       file.name.startsWith(release.entryPrefix) &&
       file.install.kind === 'extract',
   )
+}
+
+/**
+ * Returns the template names that `--only a b c` gives, unique, with `version.txt`, which Godot
+ * needs beside the templates. `parseArgs` gives `--only` the first name, and the rest as positional
+ * arguments.
+ */
+export function requestedTemplateNames(
+  only: readonly string[],
+  positionals: readonly string[],
+): string[] {
+  return [...new Set([...only, ...positionals, VERSION_FILE])]
+}
+
+/** Splits the release's template entries into those `names` lists, and the names no entry pins. */
+export function selectNamedTemplates(
+  entries: readonly PinnedFile[],
+  names: readonly string[],
+): { entries: PinnedFile[]; unpinned: string[] } {
+  const pinned = new Map(
+    entries.flatMap(entry =>
+      entry.install.kind === 'extract'
+        ? [[templateFileName(entry.install.member), entry] as const]
+        : [],
+    ),
+  )
+  return {
+    entries: names.flatMap(name => pinned.get(name) ?? []),
+    unpinned: names.filter(name => !pinned.has(name)),
+  }
 }
 
 export type TemplateCopy = { fileName: string; sha256: Sha256 }

@@ -17,6 +17,8 @@ import {
   planTemplateInstall,
   planTemplateLockEntries,
   readTemplatesFolder,
+  requestedTemplateNames,
+  selectNamedTemplates,
   selectTemplateEntries,
   templateFileName,
 } from './export-templates.ts'
@@ -69,11 +71,13 @@ in the cache.
   --lock <file>    the lock, ${DEFAULT_LOCK} by default
   --url <address>  the templates archive, the release's on GitHub by default`
 
-const TEMPLATES_INSTALL_USAGE = `Usage: stellar-build godot export-templates install --version <tag> [--lock <file>]
+const TEMPLATES_INSTALL_USAGE = `Usage: stellar-build godot export-templates install --version <tag> [--only <name>…]
+                                                    [--lock <file>]
 
-Fetches the release's pinned export templates, then copies them into the folder Godot reads
-them from.
-  --lock <file>  the lock, ${DEFAULT_LOCK} by default`
+Fetches the release's pinned export templates, or only those named, then copies them into the
+folder Godot reads them from. version.txt always comes too.
+  --only <name>…  members of the archive's templates/ folder, as lock --only takes them
+  --lock <file>   the lock, ${DEFAULT_LOCK} by default`
 
 export async function godotVersionCommand(
   args: readonly string[],
@@ -169,12 +173,11 @@ export async function exportTemplatesLockCommand(
   if (release === null) {
     return usageProblem('--version takes a release tag, such as 4.7.2-stable', TEMPLATES_LOCK_USAGE)
   }
-  // `--only a b c` gives parseArgs one --only value and two positional arguments.
   const only = values.only ?? []
   if (only.length === 0) {
     return usageProblem('--only names the templates to pin', TEMPLATES_LOCK_USAGE)
   }
-  const names = [...new Set([...only, ...positionals, 'version.txt'])]
+  const names = requestedTemplateNames(only, positionals)
   const lockPath = resolve(context.cwd, values.lock ?? DEFAULT_LOCK)
   const existing = await readLockJson(lockPath)
   if ('problems' in existing) return { problems: existing.problems, output: [], usageError: true }
@@ -212,6 +215,7 @@ export async function exportTemplatesInstallCommand(
 ): Promise<CommandResult> {
   const parsed = parseCommandArgs(args, TEMPLATES_INSTALL_USAGE, {
     version: { type: 'string' },
+    only: { type: 'string', multiple: true },
     lock: { type: 'string' },
     help: { type: 'boolean' },
   })
@@ -220,9 +224,9 @@ export async function exportTemplatesInstallCommand(
   if (values.help === true) {
     return { problems: [], output: [TEMPLATES_INSTALL_USAGE], usageError: false }
   }
-  if (positionals.length > 0) {
+  if (values.only === undefined && positionals.length > 0) {
     return usageProblem(
-      'godot export-templates install takes no arguments',
+      'godot export-templates install takes no arguments but the names after --only',
       TEMPLATES_INSTALL_USAGE,
     )
   }
@@ -236,17 +240,34 @@ export async function exportTemplatesInstallCommand(
   const lockPath = resolve(context.cwd, values.lock ?? DEFAULT_LOCK)
   const lock = await readLock(lockPath)
   if (!lock.ok) return { problems: lock.problems, output: [], usageError: true }
-  const entries = selectTemplateEntries(lock.files, release)
-  if (entries.length === 0) {
+  const releaseEntries = selectTemplateEntries(lock.files, release)
+  const lockName = relative(context.cwd, lockPath)
+  if (releaseEntries.length === 0) {
     return {
       problems: [
-        `${relative(context.cwd, lockPath)} pins no export templates for ${release.tag}: ` +
+        `${lockName} pins no export templates for ${release.tag}: ` +
           `run stellar-build godot export-templates lock --version ${release.tag} --only <name>…`,
       ],
       output: [],
       usageError: false,
     }
   }
+  const named =
+    values.only === undefined
+      ? { entries: releaseEntries, unpinned: [] }
+      : selectNamedTemplates(releaseEntries, requestedTemplateNames(values.only, positionals))
+  if (named.unpinned.length > 0) {
+    return {
+      problems: named.unpinned.map(
+        name =>
+          `${lockName} pins no template ${name} for ${release.tag}: run stellar-build godot ` +
+          `export-templates lock --version ${release.tag} --only ${name}`,
+      ),
+      output: [],
+      usageError: false,
+    }
+  }
+  const entries = named.entries
   const cache = cacheFolders(context.env, context.homeDirectory)
   const fetched = await fetchPinnedFiles({
     root: dirname(lockPath),

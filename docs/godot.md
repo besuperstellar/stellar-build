@@ -68,12 +68,18 @@ stellar-build godot export-templates lock --version 4.7.2-stable --only android_
 
 # Fetch pinned templates and copy them into Godot's export_templates directory
 stellar-build godot export-templates install --version 4.7.2-stable
+
+# Fetch and copy only the named templates, as a CI job that exports for one platform would
+stellar-build godot export-templates install --version 4.7.2-stable --only linux_release.x86_64
 ```
 
 - `lock` adds one entry per requested template plus `templates/version.txt`, named `godot-4.7.2-template-<file>`. Entries omit `path`, so files stay in the shared cache. Pass `--url` to read the templates archive from another address.
 - `install` fetches the release's entries and copies any missing or changed files into Godot's templates directory (using Godot's dot-separated version name, such as `4.7.2.stable` for `4.7.2-stable`):
   - **macOS:** `~/Library/Application Support/Godot/export_templates/4.7.2.stable/`
   - **Linux:** `$XDG_DATA_HOME/godot/export_templates/4.7.2.stable/`, or `~/.local/share/godot/export_templates/4.7.2.stable/` if `XDG_DATA_HOME` is unset
+- `install --only <name>…` fetches and copies only the named templates, plus `version.txt`. It takes the names `lock --only` takes, the members of the archive's `templates/` folder. A name the lock doesn't pin is a problem, and then nothing is fetched or copied. Templates an earlier install copied stay in Godot's folder.
+
+Each template is fetched on its own by range, so a CI job that installs only its own templates downloads only those. When several jobs each keep the stellar-build cache between runs, key each job's cache on the templates it names, so no job restores the others' templates.
 
 ## Exporting for Android
 

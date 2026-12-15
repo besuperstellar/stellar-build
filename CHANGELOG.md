@@ -10,6 +10,10 @@
   command uses.
 - `compareVersions` in `@besuperstellar/stellar-build/native-library` orders versions by their numbers, so 2.4 comes
   before 2.38 and 12 equals 12.0. stellar-build's glibc and Android build-tools orderings use it.
+- `godot export-templates install --only <name>…` fetches and copies only the named templates, plus `version.txt`,
+  so a CI job that exports for one platform downloads only its templates. It takes the names `lock --only` takes,
+  and a name the lock doesn't pin is a problem. Without `--only`, it installs every pinned template, as before.
+- `requestedTemplateNames` and `selectNamedTemplates` in `@besuperstellar/stellar-build/godot`.
 
 ## 0.1.3
 
