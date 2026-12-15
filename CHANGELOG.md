@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- `stellar-build native-library floor <library>… [--macos <version>] [--glibc <version>]` prints what each library
+  requires and checks it against the floor for its format: every Mach-O slice's `minos` against `--macos`, an ELF
+  library's highest glibc against `--glibc`. A slice with no `minos`, or a library whose format has no floor, is a
+  problem. It exits 2 for a file it can't read as a library.
+- `libraryRequirements` and `libraryFloorProblems` in `@besuperstellar/stellar-build/native-library`, which the
+  command uses.
+- `compareVersions` in `@besuperstellar/stellar-build/native-library` orders versions by their numbers, so 2.4 comes
+  before 2.38 and 12 equals 12.0. stellar-build's glibc and Android build-tools orderings use it.
+
 ## 0.1.3
 
 - `android toolchain` prints `ANDROID_SDK_ROOT=` with the same path as `ANDROID_HOME`, and `godotToolEnvironment`

@@ -9,7 +9,7 @@ Android builds, and packages and publishes releases, for any Godot repository. I
 src/
   archives.ts, archives/              zip reading and writing, HTTP range reads, unpacking .tar.gz and .zip
   pinned-files.ts, pinned-files/      the lock (pinned-files.json), fetch, the shared cache, lock entries, local builds
-  native-library.ts, native-library/  ELF and Mach-O headers
+  native-library.ts, native-library/  ELF and Mach-O headers, macOS and glibc floors, the native-library floor command
   godot.ts, godot/                    the folders Godot scans, .gdextension files, finding and running Godot, export templates
   godot-api.ts, godot-api/            Godot's API description derived from the pinned editor, its schemas, godot-cpp's CMake flags
   android.ts, android/                the pinned JDK and SDK, the toolchain, Godot's Android settings, inspecting APKs and .aar files
@@ -19,6 +19,7 @@ src/
   cli.ts, cli/                        the stellar-build command: one dispatcher over every subcommand's handler
   schemas.ts                          the JSON Schemas generated into schemas/
   command.ts                          what a command handler returns, the exit code that follows, argument parsing
+  versions.ts                         version comparison, shared by native-library and android
   *.test.ts                           Vitest tests, beside the code they test
 docs/                                 one document per subject
 schemas/                              generated JSON Schemas (make schemas), published with the package
@@ -29,7 +30,7 @@ test/fixtures/                        archives, locks, native libraries, Android
 test/fixtures/godot-api/              Godot's gdextension_interface.schema.json, and both API dumps trimmed, for the
                                       godot-api tests; its README.md says where each came from
 test/support/                         a local HTTP server, tar and zip builders, Android packages, a fake JDK and SDK,
-                                      a fake Godot and a fake aws for the tests
+                                      the native library fixtures' readers, a fake Godot and a fake aws for the tests
 test/godot-integration.test.ts        runs the real Godot 4.7.2, when STELLAR_BUILD_GODOT_TEST=1
 test/godot-cpp-integration.test.ts    builds a GDExtension with godot-cpp on this host and in an ubuntu:24.04
                                       container, then loads it in Godot 4.7.2, when STELLAR_BUILD_GODOT_CPP_TEST=1

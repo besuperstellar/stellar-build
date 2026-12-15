@@ -1,25 +1,15 @@
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import {
+  nativeLibraryFixtureBytes,
+  readNativeLibraryFixture,
+} from '../../test/support/native-libraries.ts'
 import { highestGlibc, hostGlibcVersion, readNativeLibrary } from './native-library.ts'
-
-const FIXTURES = join(import.meta.dirname, '../../test/fixtures/native-libraries')
-
-async function fixture(name: string): Promise<Uint8Array> {
-  return new Uint8Array(await readFile(join(FIXTURES, name)))
-}
-
-async function readFixture(name: string) {
-  const library = readNativeLibrary(await fixture(name))
-  if ('problem' in library) throw new Error(library.problem)
-  return library
-}
 
 const MACH_O_SYMBOLS = new Set(['_stellar_exported', '_stellar_sum', '_stellar_weak'])
 
 describe('readNativeLibrary on ELF', () => {
   it('reads an x86_64 library', async () => {
-    expect(await readFixture('elf-x86_64.so')).toEqual({
+    expect(await readNativeLibraryFixture('elf-x86_64.so')).toEqual({
       format: 'elf',
       machine: 'x86_64',
       loadAlignments: [4096, 4096, 4096],
@@ -29,7 +19,7 @@ describe('readNativeLibrary on ELF', () => {
   })
 
   it('reads an aarch64 library, naming a version needed from two files once', async () => {
-    expect(await readFixture('elf-aarch64.so')).toEqual({
+    expect(await readNativeLibraryFixture('elf-aarch64.so')).toEqual({
       format: 'elf',
       machine: 'aarch64',
       loadAlignments: [16384, 16384, 16384],
@@ -39,14 +29,14 @@ describe('readNativeLibrary on ELF', () => {
   })
 
   it('drops GLIBCXX_*, CXXABI_* and GLIBC_PRIVATE', async () => {
-    const library = await readFixture('elf-x86_64.so')
+    const library = await readNativeLibraryFixture('elf-x86_64.so')
     expect(library.format === 'elf' && library.glibcVersionsNeeded).not.toContainEqual(
       expect.stringMatching(/GLIBCXX|CXXABI|PRIVATE/),
     )
   })
 
   it('refuses a 32-bit ELF file', async () => {
-    const bytes = await fixture('elf-x86_64.so')
+    const bytes = await nativeLibraryFixtureBytes('elf-x86_64.so')
     bytes[4] = 1
     expect(readNativeLibrary(bytes)).toEqual({
       problem: 'a 32-bit ELF file: only 64-bit libraries are read',
@@ -56,7 +46,7 @@ describe('readNativeLibrary on ELF', () => {
 
 describe('highestGlibc', () => {
   it('compares the versions as numbers, so 2.38 is above 2.4', async () => {
-    expect(highestGlibc(await readFixture('elf-x86_64.so'))).toBe('2.38')
+    expect(highestGlibc(await readNativeLibraryFixture('elf-x86_64.so'))).toBe('2.38')
     expect(
       highestGlibc({
         format: 'elf',
@@ -78,20 +68,20 @@ describe('highestGlibc', () => {
         glibcVersionsNeeded: [],
       }),
     ).toBeNull()
-    expect(highestGlibc(await readFixture('mach-o-arm64.dylib'))).toBeNull()
+    expect(highestGlibc(await readNativeLibraryFixture('mach-o-arm64.dylib'))).toBeNull()
   })
 })
 
 describe('readNativeLibrary on Mach-O', () => {
   it('reads minos from LC_BUILD_VERSION and symbols from LC_DYLD_EXPORTS_TRIE', async () => {
-    expect(await readFixture('mach-o-arm64.dylib')).toEqual({
+    expect(await readNativeLibraryFixture('mach-o-arm64.dylib')).toEqual({
       format: 'mach-o',
       architectures: [{ cpu: 'arm64', minimumMacos: '12.0', exportedSymbols: MACH_O_SYMBOLS }],
     })
   })
 
   it('reads the exports trie when LC_SYMTAB lists no symbols', async () => {
-    const bytes = await fixture('mach-o-arm64.dylib')
+    const bytes = await nativeLibraryFixtureBytes('mach-o-arm64.dylib')
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
     let command = 32
     for (let index = 0; index < view.getUint32(16, true); index += 1) {
@@ -103,7 +93,7 @@ describe('readNativeLibrary on Mach-O', () => {
   })
 
   it('reads minos from LC_VERSION_MIN_MACOSX and symbols from LC_SYMTAB', async () => {
-    expect(await readFixture('mach-o-x86_64.dylib')).toEqual({
+    expect(await readNativeLibraryFixture('mach-o-x86_64.dylib')).toEqual({
       format: 'mach-o',
       architectures: [{ cpu: 'x86_64', minimumMacos: '10.13', exportedSymbols: MACH_O_SYMBOLS }],
     })
@@ -111,7 +101,7 @@ describe('readNativeLibrary on Mach-O', () => {
 
   for (const name of ['mach-o-universal.dylib', 'mach-o-universal-64.dylib']) {
     it(`reads each architecture of ${name}`, async () => {
-      expect(await readFixture(name)).toEqual({
+      expect(await readNativeLibraryFixture(name)).toEqual({
         format: 'mach-o',
         architectures: [
           { cpu: 'x86_64', minimumMacos: '10.13', exportedSymbols: MACH_O_SYMBOLS },
@@ -122,7 +112,7 @@ describe('readNativeLibrary on Mach-O', () => {
   }
 
   it("doesn't take a Java class file for a universal Mach-O", async () => {
-    expect(readNativeLibrary(await fixture('java.class'))).toEqual({
+    expect(readNativeLibrary(await nativeLibraryFixtureBytes('java.class'))).toEqual({
       problem: 'not an ELF or Mach-O library',
     })
   })
@@ -137,7 +127,7 @@ describe('readNativeLibrary on a truncated file', () => {
     'mach-o-universal.dylib',
   ]) {
     it(`gives a problem, not an exception, for ${name}`, async () => {
-      const bytes = await fixture(name)
+      const bytes = await nativeLibraryFixtureBytes(name)
       for (const length of [5, 20, 64, 300, Math.floor(bytes.length / 2)]) {
         const result = readNativeLibrary(bytes.subarray(0, length))
         expect(result).toEqual({ problem: expect.stringMatching(/^cut short|^not an ELF/) })

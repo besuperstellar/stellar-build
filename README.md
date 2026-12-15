@@ -127,6 +127,15 @@ stellar-build godot api
 stellar-build godot api --cmake-arguments
 ```
 
+### Native libraries
+
+Check that a release's libraries load on the oldest macOS and glibc it supports. Full guide: [docs/native-library.md](docs/native-library.md).
+
+```sh
+# Check each Mach-O slice against --macos and each ELF library against --glibc
+stellar-build native-library floor build/libexample.dylib build/libexample.so --macos 12.0 --glibc 2.35
+```
+
 ### Android
 
 Lock Android SDK packages against Google's repository index, install the pinned JDK and SDK, print environment variables for build tools, and inspect built packages. Full guide: [docs/android.md](docs/android.md).
@@ -170,7 +179,7 @@ Repository-specific checks and build scripts can import the same TypeScript modu
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `@besuperstellar/stellar-build/archives`       | Random-access zip reading, reproducible zip writing, and unpacking `.tar.gz` and `.zip`                           |
 | `@besuperstellar/stellar-build/pinned-files`   | Lock file schema, fetching, SHA-256 verification, shared cache, and local build markers                           |
-| `@besuperstellar/stellar-build/native-library` | ELF and Mach-O header inspection (load alignments, exported symbols, glibc versions, `minos`, architectures)      |
+| `@besuperstellar/stellar-build/native-library` | ELF and Mach-O header inspection, version comparison, and macOS and glibc floor checks                            |
 | `@besuperstellar/stellar-build/godot`          | Godot-visible folder scanning, `.gdextension` parsing, editor discovery, headless execution, and export templates |
 | `@besuperstellar/stellar-build/godot-api`      | API dump generation from the pinned editor, Zod schemas, and `godot-cpp` CMake arguments                          |
 | `@besuperstellar/stellar-build/android`        | Pinned JDK/SDK setup, toolchain paths, Godot Android export settings, and APK/AAR inspection                      |
@@ -209,6 +218,7 @@ Reference them from `pinned-files.json` or an Android expectation file via `$sch
 | [docs/pinned-files.md](docs/pinned-files.md)         | Lock format, cache layout, groups, and local build markers                          |
 | [docs/godot.md](docs/godot.md)                       | Editor resolution, headless execution, `.gdextension` parsing, and export templates |
 | [docs/godot-api.md](docs/godot-api.md)               | Cached API dumps, strict Zod schemas, and `godot-cpp` CMake integration             |
+| [docs/native-library.md](docs/native-library.md)     | Reading ELF and Mach-O headers, comparing versions, and macOS and glibc floors      |
 | [docs/android.md](docs/android.md)                   | SDK locking, toolchain setup, and APK/AAR inspection rules                          |
 | [docs/publishing.md](docs/publishing.md)             | Reproducible release zips, S3 publishing, and web export serving                    |
 | [docs/responsibilities.md](docs/responsibilities.md) | Package architecture, what stays in each repository, and what is out of scope       |

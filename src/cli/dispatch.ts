@@ -16,6 +16,7 @@ import {
   godotVersionCommand,
 } from '../godot/commands.ts'
 import { godotApiCommand } from '../godot-api/commands.ts'
+import { nativeLibraryFloorCommand } from '../native-library/commands.ts'
 import {
   fetchCommand,
   lockCommand,
@@ -64,6 +65,11 @@ export const COMMANDS: readonly CommandEntry[] = [
     words: ['godot', 'export-templates', 'install'],
     handler: exportTemplatesInstallCommand,
     summary: "install the pinned export templates into Godot's folder",
+  },
+  {
+    words: ['native-library', 'floor'],
+    handler: nativeLibraryFloorCommand,
+    summary: 'check libraries against macOS and glibc floors',
   },
   {
     words: ['android', 'lock-sdk'],

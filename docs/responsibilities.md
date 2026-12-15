@@ -8,7 +8,7 @@ The package is organized into three layers. Each layer depends only on layers ab
 
 1. **Formats** (no knowledge of Godot, Android, or any repository)
    - `@besuperstellar/stellar-build/archives`: zip reading and writing, HTTP range reads, unpacking `.tar.gz` and `.zip`.
-   - `@besuperstellar/stellar-build/native-library`: ELF and Mach-O header parsing.
+   - `@besuperstellar/stellar-build/native-library`: ELF and Mach-O header parsing, version comparison, and macOS and glibc floor checks.
 2. **Pinned files** (no knowledge of Godot or Android)
    - `@besuperstellar/stellar-build/pinned-files`: lock format, SHA-256 verification, shared cache, repository installation, and local build tracking. Writes only inside the repository and the shared cache.
 3. **Adapters** (built on the layers above)
@@ -30,6 +30,8 @@ Each repository keeps its own policy as small TypeScript scripts that import `@b
 - **A game repository** keeps its repository guards, the lock entry for a plugin it builds itself, rules that read its own manifests (such as which plugin classes each device build must hold), and its launcher and permission checks.
 - **An addon repository** keeps its manifest's rules and a scan of its history for files it must never publish.
 - **A scripting addon** keeps the fingerprint and declaration rules of its APK check.
+
+Which architectures a release must ship and which native libraries it must hold also stay with each repository; `native-library floor` checks only that each library loads on the oldest macOS or glibc the repository names.
 
 Checks that read other files in the repository are TypeScript functions on `InspectedPackage`, not fields of the expectation file, so the expectation file never grows into a rule language (see [docs/android.md](android.md)).
 
