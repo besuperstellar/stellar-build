@@ -34,7 +34,12 @@ import {
   sdkManifestPath,
 } from './sdk-repository.ts'
 import { installSdkPackage, planAndroidSetup, readPackageStamps } from './setup.ts'
-import { findAndroidToolchain, findJdk, type ToolchainLocks } from './toolchain.ts'
+import {
+  androidToolchainVariables,
+  findAndroidToolchain,
+  findJdk,
+  type ToolchainLocks,
+} from './toolchain.ts'
 
 const DEFAULT_JDK_MAJOR = 17
 
@@ -61,7 +66,8 @@ the locks don't pin.
 const TOOLCHAIN_USAGE = `Usage: stellar-build android toolchain [--jdk <major>] [--package <path>…] [--lock <file>]
                                      [--sdk-lock <file>]
 
-Prints JAVA_HOME= and ANDROID_HOME= lines for a JDK and an Android SDK holding the packages.
+Prints JAVA_HOME=, ANDROID_HOME= and ANDROID_SDK_ROOT= lines for a JDK and an Android SDK holding
+the packages. ANDROID_SDK_ROOT names the same SDK as ANDROID_HOME.
   --jdk <major>       the JDK's major version, ${DEFAULT_JDK_MAJOR} by default
   --package <path>    an SDK package the SDK must hold (repeatable), the SDK lock's by default
   --lock <file>       the lock that pins the JDK, ${DEFAULT_LOCK} by default
@@ -302,7 +308,9 @@ export async function androidToolchainCommand(
   if (!found.ok) return { problems: found.problems, output: [], usageError: false }
   return {
     problems: [],
-    output: [`JAVA_HOME=${found.javaHome}`, `ANDROID_HOME=${found.androidHome}`],
+    output: Object.entries(androidToolchainVariables(found)).map(
+      ([name, value]) => `${name}=${value}`,
+    ),
     usageError: false,
   }
 }

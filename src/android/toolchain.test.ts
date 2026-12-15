@@ -1,32 +1,12 @@
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
+import { mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { fakeJdk, fakeSdk } from '../../test/support/android-toolchain.ts'
 import { detectHost } from '../pinned-files/plan-fetch.ts'
-import { findAndroidToolchain, jdkHome } from './toolchain.ts'
+import { androidToolchainVariables, findAndroidToolchain, jdkHome } from './toolchain.ts'
 
 const requirements = { jdkMajor: 17, sdkPackages: ['platforms;android-36', 'ndk;27.1.12297006'] }
-
-async function fakeJdk(path: string, version: string): Promise<string> {
-  await mkdir(path, { recursive: true })
-  await writeFile(
-    join(path, 'release'),
-    `IMPLEMENTOR="Eclipse Adoptium"\nJAVA_VERSION="${version}"\n`,
-  )
-  return path
-}
-
-async function fakeSdk(path: string, sdkPackages: readonly string[]): Promise<string> {
-  for (const sdkPackage of sdkPackages) {
-    const folder = join(path, ...sdkPackage.split(';'))
-    await mkdir(folder, { recursive: true })
-    await writeFile(
-      join(folder, sdkPackage.startsWith('ndk') ? 'source.properties' : 'package.xml'),
-      '',
-    )
-  }
-  return path
-}
 
 async function workFolder(): Promise<string> {
   return mkdtemp(join(tmpdir(), 'toolchain-'))
@@ -140,6 +120,17 @@ describe('findAndroidToolchain', () => {
     })
     const withoutLocks = await findAndroidToolchain(env, requirements, null, 'linux')
     expect(withoutLocks.ok).toBe(false)
+  })
+})
+
+describe('androidToolchainVariables', () => {
+  it('names the SDK under ANDROID_HOME and ANDROID_SDK_ROOT, in print order', () => {
+    const variables = androidToolchainVariables({ javaHome: '/jdk', androidHome: '/sdk' })
+    expect(Object.entries(variables)).toEqual([
+      ['JAVA_HOME', '/jdk'],
+      ['ANDROID_HOME', '/sdk'],
+      ['ANDROID_SDK_ROOT', '/sdk'],
+    ])
   })
 })
 

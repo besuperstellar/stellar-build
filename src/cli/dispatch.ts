@@ -78,7 +78,7 @@ export const COMMANDS: readonly CommandEntry[] = [
   {
     words: ['android', 'toolchain'],
     handler: androidToolchainCommand,
-    summary: 'print JAVA_HOME= and ANDROID_HOME=',
+    summary: 'print JAVA_HOME=, ANDROID_HOME= and ANDROID_SDK_ROOT=',
   },
   {
     words: ['android', 'inspect'],

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { writeAndroidPackages } from '../../test/support/android-packages.ts'
+import { fakeJdk, fakeSdk } from '../../test/support/android-toolchain.ts'
 import { serveBytes, startServer, type TestServer } from '../../test/support/http-server.ts'
 import { buildTarGz } from '../../test/support/tar-builder.ts'
 import { buildZip } from '../../test/support/zip-builder.ts'
@@ -301,16 +302,52 @@ done
 })
 
 describe('androidToolchainCommand', () => {
-  it('prints JAVA_HOME and ANDROID_HOME lines', async () => {
+  const packages = ['platforms;android-36', 'ndk;27.1.12297006']
+  const packageArguments = packages.flatMap(sdkPackage => ['--package', sdkPackage])
+
+  it('prints JAVA_HOME, ANDROID_HOME and ANDROID_SDK_ROOT lines', async () => {
     const { work, context } = await scratch()
-    await writeFile(join(work, 'release'), 'JAVA_VERSION="17.0.21"\n')
-    const env = { ...context.env, JAVA_HOME_17: work, ANDROID_HOME: work }
+    const jdk = await fakeJdk(join(work, 'jdk'), '17.0.21')
+    const env = { ...context.env, JAVA_HOME_17: jdk, ANDROID_HOME: work }
     const result = await androidToolchainCommand([], { ...context, env })
     expect(result).toEqual({
       problems: [],
-      output: [`JAVA_HOME=${work}`, `ANDROID_HOME=${work}`],
+      output: [`JAVA_HOME=${jdk}`, `ANDROID_HOME=${work}`, `ANDROID_SDK_ROOT=${work}`],
       usageError: false,
     })
+  })
+
+  it("names the pinned SDK under both variables when the runner's SDK lacks a package", async () => {
+    const { work, context } = await scratch()
+    // The pinned SDK is a candidate only when pinned-files.json exists, and the command parses that file.
+    await writeFile(join(work, 'pinned-files.json'), JSON.stringify({ files: [] }))
+    const runnerSdk = await fakeSdk(join(work, 'runner-sdk'), ['platforms;android-36'])
+    const pinnedSdk = await fakeSdk(join(work, 'cache/android-sdk'), packages)
+    const env = {
+      ...context.env,
+      JAVA_HOME_17: await fakeJdk(join(work, 'jdk'), '17.0.21'),
+      ANDROID_HOME: runnerSdk,
+      ANDROID_SDK_ROOT: runnerSdk,
+    }
+    const result = await androidToolchainCommand(packageArguments, { ...context, env })
+    expect(result.problems).toEqual([])
+    expect(result.output.slice(1)).toEqual([
+      `ANDROID_HOME=${pinnedSdk}`,
+      `ANDROID_SDK_ROOT=${pinnedSdk}`,
+    ])
+  })
+
+  it('names an SDK found only through ANDROID_SDK_ROOT under both variables', async () => {
+    const { work, context } = await scratch()
+    const sdk = await fakeSdk(join(work, 'sdk'), packages)
+    const env = {
+      ...context.env,
+      JAVA_HOME_17: await fakeJdk(join(work, 'jdk'), '17.0.21'),
+      ANDROID_SDK_ROOT: sdk,
+    }
+    const result = await androidToolchainCommand(packageArguments, { ...context, env })
+    expect(result.problems).toEqual([])
+    expect(result.output.slice(1)).toEqual([`ANDROID_HOME=${sdk}`, `ANDROID_SDK_ROOT=${sdk}`])
   })
 })
 

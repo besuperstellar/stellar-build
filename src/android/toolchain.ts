@@ -12,6 +12,27 @@ export type AndroidRequirements = { jdkMajor: number; sdkPackages: readonly stri
 
 export type AndroidToolchain = { javaHome: string; androidHome: string }
 
+/** The environment variables that name a toolchain, in the order `android toolchain` prints them. */
+export type AndroidToolchainVariables = {
+  JAVA_HOME: string
+  ANDROID_HOME: string
+  ANDROID_SDK_ROOT: string
+}
+
+/**
+ * Returns the variables that name `toolchain`, with `ANDROID_SDK_ROOT` set to the same SDK as
+ * `ANDROID_HOME`. The Android Gradle plugin refuses to configure when the two variables name
+ * different SDKs, and a caller's own `ANDROID_SDK_ROOT` names another SDK whenever the toolchain
+ * chose a different one.
+ */
+export function androidToolchainVariables(toolchain: AndroidToolchain): AndroidToolchainVariables {
+  return {
+    JAVA_HOME: toolchain.javaHome,
+    ANDROID_HOME: toolchain.androidHome,
+    ANDROID_SDK_ROOT: toolchain.androidHome,
+  }
+}
+
 export type FoundToolchain = ({ ok: true } & AndroidToolchain) | { ok: false; problems: string[] }
 
 export type ToolchainLocks = { lock: string; sdkLock: string }

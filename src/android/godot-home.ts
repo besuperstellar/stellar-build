@@ -4,7 +4,7 @@ import { delimiter, dirname, join } from 'node:path'
 import { isErrorCode } from '../errors.ts'
 import { godotTemplatesRoot } from '../godot/export-templates.ts'
 import type { DebugKeystore } from './keystore.ts'
-import type { AndroidToolchain } from './toolchain.ts'
+import { type AndroidToolchain, androidToolchainVariables } from './toolchain.ts'
 
 /**
  * Where a Godot started with `environment` keeps its editor settings, and the links it needs: the
@@ -88,9 +88,12 @@ function godotSettingValue(value: string | boolean): string {
 }
 
 /**
- * Returns the environment for Godot's Android export and the tools it starts: `env` with the SDK,
- * the JDK first on `PATH`, Gradle's cache kept in the developer's home, and the Godot home's
- * folders.
+ * Returns the environment for Godot's Android export and the tools it starts: `env` with the JDK
+ * and the SDK, the JDK first on `PATH`, Gradle's cache kept in the developer's home, and the Godot
+ * home's folders.
+ *
+ * Godot sets `JAVA_HOME` and `ANDROID_HOME` for Gradle from its editor settings, but passes
+ * `ANDROID_SDK_ROOT` through from this environment, so this environment must name the same SDK.
  */
 export function godotToolEnvironment(
   env: NodeJS.ProcessEnv,
@@ -99,8 +102,7 @@ export function godotToolEnvironment(
 ): NodeJS.ProcessEnv {
   return {
     ...env,
-    ANDROID_HOME: toolchain.androidHome,
-    JAVA_HOME: toolchain.javaHome,
+    ...androidToolchainVariables(toolchain),
     PATH: [join(toolchain.javaHome, 'bin'), env.PATH ?? '']
       .filter(part => part !== '')
       .join(delimiter),

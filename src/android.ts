@@ -74,6 +74,8 @@ export {
 export {
   type AndroidRequirements,
   type AndroidToolchain,
+  type AndroidToolchainVariables,
+  androidToolchainVariables,
   defaultSdkFolder,
   type FoundToolchain,
   findAndroidToolchain,

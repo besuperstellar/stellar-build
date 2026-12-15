@@ -138,7 +138,7 @@ stellar-build android lock-sdk 'platforms;android-36' 'ndk;27.1.12297006'
 # Install the pinned JDK, SDK packages, and debug keystore
 stellar-build android setup
 
-# Print JAVA_HOME=... and ANDROID_HOME=... for a Makefile or CI job
+# Print JAVA_HOME=..., ANDROID_HOME=... and ANDROID_SDK_ROOT=... for a Makefile or CI job
 stellar-build android toolchain
 
 # Check an APK against an expectation file, or inspect an .aar as JSON

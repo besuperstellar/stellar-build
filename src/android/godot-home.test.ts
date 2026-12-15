@@ -93,15 +93,23 @@ describe('godotToolEnvironment', () => {
   it("gives the engine's tool environment, with Gradle's cache and the Godot home's folders", () => {
     const layout = godotHomeLayout({ HOME: '/home/a' }, '/g', 'linux')
     expect(
-      godotToolEnvironment({ HOME: '/home/a', PATH: '/usr/bin', X: '1' }, layout, {
-        javaHome: '/jdk',
-        androidHome: '/sdk',
-      }),
+      godotToolEnvironment(
+        {
+          HOME: '/home/a',
+          PATH: '/usr/bin',
+          X: '1',
+          ANDROID_HOME: '/other-sdk',
+          ANDROID_SDK_ROOT: '/other-sdk',
+        },
+        layout,
+        { javaHome: '/jdk', androidHome: '/sdk' },
+      ),
     ).toEqual({
       HOME: '/home/a',
       PATH: '/jdk/bin:/usr/bin',
       X: '1',
       ANDROID_HOME: '/sdk',
+      ANDROID_SDK_ROOT: '/sdk',
       JAVA_HOME: '/jdk',
       GRADLE_USER_HOME: '/home/a/.gradle',
       XDG_CONFIG_HOME: '/g/config',

@@ -53,7 +53,7 @@ Because every repository shares `<cache>/android-sdk/`, repositories using the s
 ## Finding the toolchain
 
 ```sh
-# Print JAVA_HOME=... and ANDROID_HOME=... for use in a Makefile or shell
+# Print JAVA_HOME=..., ANDROID_HOME=... and ANDROID_SDK_ROOT=... for use in a Makefile or shell
 stellar-build android toolchain
 
 # Require a specific JDK major version and specific SDK packages
@@ -78,6 +78,10 @@ findAndroidToolchain(
 - **SDK lookup order:** `ANDROID_HOME`, then `ANDROID_SDK_ROOT`, then `<cache>/android-sdk/`, then Android Studio's default SDK (`~/Library/Android/sdk` on macOS, `~/Android/Sdk` on Linux). It picks the first candidate containing every required package (verified by `package.xml` or `source.properties` inside each package folder).
 
 If the lock files are omitted, the pinned JDK and cached SDK are skipped. Any missing SDK package is reported by its SDK path.
+
+### Both SDK variables name the chosen SDK
+
+`android toolchain` prints `ANDROID_SDK_ROOT` with the same path as `ANDROID_HOME`. The Android Gradle plugin refuses to configure when the two name different SDKs ("Several environment variables and/or system properties contain different paths to the SDK"), and accepts them when they agree. This matters on GitHub's `ubuntu-24.04` runners, which set both variables to `/usr/local/lib/android/sdk`. That SDK often lacks a pinned `build-tools`, `ndk` or `cmake` version, so the toolchain picks the pinned SDK, and an `ANDROID_SDK_ROOT` left over from the runner would still name the runner's. TypeScript callers that start Gradle themselves get the same variables from `androidToolchainVariables(toolchain)`.
 
 ## Isolated Godot home for Android exports
 
@@ -104,7 +108,7 @@ const env = godotToolEnvironment(process.env, layout, toolchain) // pass to Godo
 
 - **Home layout:** Godot uses `HOME` on macOS and `XDG_CONFIG_HOME` / `XDG_DATA_HOME` on Linux. `writeGodotHome` links the developer's export templates directory and `~/.android` (which holds `adb` keys) into the isolated home.
 - **Editor settings (`editor_settings-<major>.<minor>.tres`):** sets the JDK, Android SDK, debug keystore path, alias, and password, plus `shutdown_adb_on_exit = false`. Without `shutdown_adb_on_exit = false`, Godot runs `adb kill-server` on exit and disconnects any device the developer is actively using.
-- **Tool environment:** sets `ANDROID_HOME`, `JAVA_HOME`, prepends the JDK's `bin/` to `PATH`, sets `GRADLE_USER_HOME` (defaulting to `~/.gradle`), and points Godot at the isolated home directories.
+- **Tool environment:** sets `JAVA_HOME`, and `ANDROID_HOME` and `ANDROID_SDK_ROOT` to the same SDK, prepends the JDK's `bin/` to `PATH`, sets `GRADLE_USER_HOME` (defaulting to `~/.gradle`), and points Godot at the isolated home directories. Godot sets `JAVA_HOME` and `ANDROID_HOME` for Gradle from its editor settings, but passes `ANDROID_SDK_ROOT` through from its own environment, so an `ANDROID_SDK_ROOT` naming another SDK would make Gradle refuse to run.
 
 ## Inspecting APKs and `.aar` archives
 

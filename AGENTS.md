@@ -28,8 +28,8 @@ test/fixtures/                        archives, locks, native libraries, Android
                                       folder of made files says how each was made
 test/fixtures/godot-api/              Godot's gdextension_interface.schema.json, and both API dumps trimmed, for the
                                       godot-api tests; its README.md says where each came from
-test/support/                         a local HTTP server, tar and zip builders, Android packages, a fake Godot and a
-                                      fake aws for the tests
+test/support/                         a local HTTP server, tar and zip builders, Android packages, a fake JDK and SDK,
+                                      a fake Godot and a fake aws for the tests
 test/godot-integration.test.ts        runs the real Godot 4.7.2, when STELLAR_BUILD_GODOT_TEST=1
 test/godot-cpp-integration.test.ts    builds a GDExtension with godot-cpp on this host and in an ubuntu:24.04
                                       container, then loads it in Godot 4.7.2, when STELLAR_BUILD_GODOT_CPP_TEST=1
