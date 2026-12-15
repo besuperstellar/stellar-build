@@ -9,6 +9,7 @@ import {
   type ZipEntry,
 } from '../archives/zip-reader.ts'
 import { type NativeLibrary, readNativeLibrary } from '../native-library/native-library.ts'
+import { compareVersions } from '../versions.ts'
 import { dexClassNames } from './dex.ts'
 import {
   declaredNativeLibraries,
@@ -138,21 +139,6 @@ export async function findAapt2(androidHome: string): Promise<string | null> {
     } catch {}
   }
   return null
-}
-
-function compareVersions(left: string, right: string): number {
-  const leftParts = left.split(/[.-]/)
-  const rightParts = right.split(/[.-]/)
-  for (let index = 0; index < Math.max(leftParts.length, rightParts.length); index++) {
-    const leftPart = leftParts[index] ?? ''
-    const rightPart = rightParts[index] ?? ''
-    const difference =
-      /^\d+$/.test(leftPart) && /^\d+$/.test(rightPart)
-        ? Number(leftPart) - Number(rightPart)
-        : leftPart.localeCompare(rightPart)
-    if (difference !== 0) return difference
-  }
-  return 0
 }
 
 /**

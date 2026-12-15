@@ -1,3 +1,4 @@
+import { compareVersions } from '../versions.ts'
 import { ByteReader, MalformedLibraryError } from './byte-reader.ts'
 
 export type ElfLibrary = {
@@ -139,22 +140,12 @@ function readGlibcVersionsNeeded(reader: ByteReader, sections: SectionHeader[]):
       need += records.u32(need + 12)
     }
   }
-  return [...versions].sort(compareGlibcVersions)
+  return [...versions].sort((left, right) =>
+    compareVersions(withoutGlibcPrefix(left), withoutGlibcPrefix(right)),
+  )
 }
 
-/** Orders `GLIBC_<major>.<minor>[.<patch>]` names by their numbers, so 2.4 comes before 2.38. */
-export function compareGlibcVersions(left: string, right: string): number {
-  const leftParts = left
-    .replace(/^GLIBC_/, '')
-    .split('.')
-    .map(Number)
-  const rightParts = right
-    .replace(/^GLIBC_/, '')
-    .split('.')
-    .map(Number)
-  for (let index = 0; index < Math.max(leftParts.length, rightParts.length); index += 1) {
-    const difference = (leftParts[index] ?? 0) - (rightParts[index] ?? 0)
-    if (difference !== 0) return difference
-  }
-  return 0
+/** Returns a `GLIBC_2.38` version name as `2.38`. */
+export function withoutGlibcPrefix(name: string): string {
+  return name.replace(/^GLIBC_/, '')
 }
