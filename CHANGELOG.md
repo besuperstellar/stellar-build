@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3
 
 - `android toolchain` prints `ANDROID_SDK_ROOT=` with the same path as `ANDROID_HOME`, and `godotToolEnvironment`
   sets it, so the Android Gradle plugin no longer sees two SDKs when a runner's `ANDROID_SDK_ROOT` names one that
@@ -8,6 +8,7 @@
 - `android toolchain` now prints three lines; a caller that reads exactly two needs updating.
 - `androidToolchainVariables` in `@besuperstellar/stellar-build/android` returns the variables that name a
   toolchain, for callers that start Gradle themselves.
+- The JSON Schemas' `$id` names 0.1.3.
 
 ## 0.1.2
 
