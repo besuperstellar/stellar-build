@@ -238,14 +238,14 @@ make test       # Run the Vitest test suite
 make schemas    # Regenerate schemas/*.schema.json from the Zod schemas
 make dist       # Build dist/ and create the npm tarball in dist-pack/
 make clean      # Remove dist/ and dist-pack/
-make wasm       # Rebuild src/native-library/library-reader.wasm in the pinned Rust image (needs Docker)
+make wasm       # Rebuild src/native-library/library-reader-wasm.ts in the pinned Rust image (needs Docker)
 make wasm-check # Rebuild it and compare it with the committed one, as CI does (needs Docker)
 ```
 
-ELF and Mach-O headers are read by `library-reader.wasm`, built from the Rust crate in `native/library-reader/` and committed. Only a change to that crate needs Docker and `make wasm`; every other change needs Node and pnpm alone.
+ELF and Mach-O headers are read by `library-reader.wasm`, built from the Rust crate in `native/library-reader/` and committed as base64 in `src/native-library/library-reader-wasm.ts`. Only a change to that crate needs Docker and `make wasm`; every other change needs Node and pnpm alone.
 
 See [AGENTS.md](AGENTS.md) for the directory layout, coding rules, and integration tests.
 
 ## License
 
-MIT. `library-reader.wasm` also holds code from the crates listed in `native/library-reader/THIRD_PARTY_LICENSES.md`, which ships beside it.
+MIT. `library-reader.wasm` also holds code from the crates listed in `native/library-reader/THIRD_PARTY_LICENSES.md`. The module is bundled into the package's JavaScript with those crates' MIT notice in an `@license` comment, and the full notice ships as `dist/native-library/THIRD_PARTY_LICENSES.md`.

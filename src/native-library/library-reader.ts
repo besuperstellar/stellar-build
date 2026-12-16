@@ -1,16 +1,14 @@
-import { readFileSync } from 'node:fs'
+import { LIBRARY_READER_WASM_BASE64 } from './library-reader-wasm.ts'
 
 let compiled: WebAssembly.Module | null = null
 
 /**
- * Returns `library-reader.wasm`, compiled once per process. It sits beside this file, in `src/`
- * under Node and in `dist/` in the package. Compiling synchronously keeps `readNativeLibrary`
+ * Returns `library-reader.wasm`, decoded from the base64 in `library-reader-wasm.ts` and compiled
+ * once per process, on the first read. Compiling synchronously keeps `readNativeLibrary`
  * synchronous.
  */
 function libraryReaderModule(): WebAssembly.Module {
-  compiled ??= new WebAssembly.Module(
-    readFileSync(new URL('./library-reader.wasm', import.meta.url)),
-  )
+  compiled ??= new WebAssembly.Module(Buffer.from(LIBRARY_READER_WASM_BASE64, 'base64'))
   return compiled
 }
 

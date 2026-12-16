@@ -22,8 +22,9 @@ src/
   command.ts                          what a command handler returns, the exit code that follows, argument parsing
   versions.ts                         version comparison, shared by native-library and android
   *.test.ts                           Vitest tests, beside the code they test
-native/library-reader/                the Rust crate that becomes src/native-library/library-reader.wasm (make wasm):
-                                      the object crate, reporting a library's headers as JSON
+native/library-reader/                the Rust crate that becomes library-reader.wasm, committed as base64 in
+                                      src/native-library/library-reader-wasm.ts (make wasm): the object crate,
+                                      reporting a library's headers as JSON
 docs/                                 one document per subject
 schemas/                              generated JSON Schemas (make schemas), published with the package
 scripts/generate-schemas.ts           writes schemas/, or with --check compares them
@@ -54,7 +55,7 @@ make test       # Vitest
 make schemas    # writes schemas/*.schema.json from the Zod schemas
 make dist       # make schemas, builds dist/, then npm pack into dist-pack/
 make clean      # removes dist/ and dist-pack/
-make wasm       # builds src/native-library/library-reader.wasm in the pinned Rust image (needs Docker)
+make wasm       # builds src/native-library/library-reader-wasm.ts in the pinned Rust image (needs Docker)
 make wasm-check # builds it again and compares it with the committed one, as CI does (needs Docker)
 ```
 
@@ -64,15 +65,19 @@ tests alone: `node_modules/.bin/vitest run src/pinned-files/fetch.test.ts`.
 ## Rules
 
 - **TypeScript, plus one Rust crate.** The TypeScript runs directly on Node 24 in development and is compiled to
-  `dist/` for publishing. `native/library-reader/` is compiled to a committed WebAssembly module that reads ELF and
-  Mach-O headers with the object crate. It reports facts only: every rule about what they mean is in TypeScript.
+  `dist/` for publishing. `native/library-reader/` is compiled to a WebAssembly module, committed as base64, that
+  reads ELF and Mach-O headers with the object crate. It reports facts only: every rule about what they mean is in
+  TypeScript.
 - **No runtime dependency but `zod`.** Everything else is a `node:` module, or the module above, which ships
   inside the package rather than being installed.
 - **Every JSON read from outside goes through a Zod schema,** and its type comes from `z.infer`. That covers
   locks, `.stellar-build/` state, `package.json`, what `aws` and the GitHub API print, and what
   `library-reader.wasm` reports.
-- **`library-reader.wasm` and its `THIRD_PARTY_LICENSES.md` are generated, never edited.** Change the crate, then
-  run `make wasm`. CI's `make wasm-check` fails when they differ from a fresh build.
+- **`src/native-library/library-reader-wasm.ts` and `native/library-reader/THIRD_PARTY_LICENSES.md` are
+  generated, never edited.** Change the crate, then run `make wasm`. CI's `make wasm-check` fails when they differ
+  from a fresh build. When `rust-toolchain.toml` changes, check the lines for the standard library and dlmalloc in
+  `licenses.sh`: `cargo tree` doesn't list them, and only a new toolchain changes what the standard library compiles
+  in.
 - **The published JSON Schemas are generated, never edited.** Change the Zod schema, then run `make schemas`.
   `make check` fails when `schemas/` differs from a fresh generation.
 - **No knowledge of any one company or repository:** the package names no stack, profile, domain, plugin or
@@ -80,8 +85,12 @@ tests alone: `node_modules/.bin/vitest run src/pinned-files/fetch.test.ts`.
   (`example-game`, `assets.example.com`, `com.example`), and no file comes from a private repository.
 - **Gather, plan, execute.** A command gathers what it needs from disk and the network, a pure function plans
   from that, and the execute step performs the plan. Tests cover the plan functions directly.
-- **Biome's rules,** with two Grit rules in `tools/biome/`: no type assertion except `as const`, and no
-  function name that ends in a preposition (`summaryOf`, `libraryFor`). Biome also refuses the non-null `!`.
+- **Biome's rules,** with three Grit rules in `tools/biome/`: no type assertion except `as const`, no function
+  name that ends in a preposition (`summaryOf`, `libraryFor`), and no code in `src/` that finds a file beside its
+  own module (the next rule). Biome also refuses the non-null `!`.
+- **Every entry point bundles:** nothing in `src/` finds a file beside its own module, since a bundler can't follow
+  the path. Data the code needs, such as the reader module, is carried in the code.
+  `tools/biome/no-module-relative-files.grit` enforces it, outside tests.
 - **How a command reports:** its handler returns `{ problems, output, usageError }`, listing every problem at
   once. The exit code follows: 0 without problems, 1 when a check found a problem, 2 for a usage or environment
   error.

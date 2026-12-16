@@ -8,6 +8,8 @@
   "files": {
     "ignoreUnknown": false,
     // stellar-build writes schemas/ and pinned-files.json in JSON.stringify's layout.
+    // make wasm writes library-reader-wasm.ts in the pinned rust image, and make wasm-check compares its
+    // bytes, so Biome's quote style and line width can't apply to it.
     "includes": [
       "**",
       "!dist",
@@ -15,7 +17,8 @@
       "!schemas",
       "!test/fixtures",
       "!pnpm-lock.yaml",
-      "!pinned-files.json"
+      "!pinned-files.json",
+      "!src/native-library/library-reader-wasm.ts"
     ]
   },
   "formatter": {
@@ -73,6 +76,11 @@
         "./tools/biome/no-type-assertions.grit",
         "./tools/biome/descriptive-function-names.grit"
       ]
+    },
+    {
+      // Tests find their fixtures through import.meta.dirname, and no bundle holds a test.
+      "includes": ["src/**", "!src/**/*.test.ts"],
+      "plugins": ["./tools/biome/no-module-relative-files.grit"]
     }
   ]
 }

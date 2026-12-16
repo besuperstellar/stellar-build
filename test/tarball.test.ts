@@ -40,12 +40,13 @@ describe.runIf(process.env.STELLAR_BUILD_TARBALL_TEST === '1')('the packed tarba
     )
     expect(outside).toEqual([])
     expect(paths).toContain('package/dist/cli.js')
-    expect(paths).toContain('package/dist/native-library/library-reader.wasm')
+    expect(paths).toContain('package/dist/native-library/library-reader-wasm.js')
     expect(paths).toContain('package/dist/native-library/THIRD_PARTY_LICENSES.md')
+    expect(paths.filter(path => path.endsWith('.wasm'))).toEqual([])
     expect(paths.filter(path => path.includes('.test.'))).toEqual([])
   })
 
-  it('installs into a fresh folder, where stellar-build --help and fetch work', {
+  it('installs into a fresh folder, where stellar-build --help and fetch work and a bundle runs alone', {
     timeout: 5 * 60 * 1000,
   }, async () => {
     const [tarball] = (await readdir(join(PACKAGE_ROOT, 'dist-pack'))).filter(name =>
@@ -66,7 +67,6 @@ describe.runIf(process.env.STELLAR_BUILD_TARBALL_TEST === '1')('the packed tarba
     expect(help.code).toBe(0)
     expect(help.stdout).toMatch(/^Usage: stellar-build <command>/)
 
-    // Reading a library loads library-reader.wasm from the installed package's dist/.
     const floor = await run(
       command,
       [
@@ -81,6 +81,48 @@ describe.runIf(process.env.STELLAR_BUILD_TARBALL_TEST === '1')('the packed tarba
     expect(floor.stderr).toBe('')
     expect(floor.stdout).toContain('elf-x86_64.so: glibc 2.38')
     expect(floor.code).toBe(0)
+
+    // A consumer bundles a script that imports the package, and runs the bundle in a folder that
+    // holds nothing else, so the bundle must carry the reader module and its license notice.
+    await writeFile(
+      join(folder, 'check.mjs'),
+      [
+        "import { readFileSync } from 'node:fs'",
+        "import { readNativeLibrary } from '@besuperstellar/stellar-build/native-library'",
+        'const library = readNativeLibrary(readFileSync(process.argv[2]))',
+        "console.log('problem' in library ? library.problem : library.format)",
+        '',
+      ].join('\n'),
+    )
+    const bundles = await mkdtemp(join(tmpdir(), 'bundle-'))
+    for (const minify of [false, true]) {
+      const bundle = join(bundles, minify ? 'check.min.mjs' : 'check.mjs')
+      const bundled = await run(
+        join(PACKAGE_ROOT, 'node_modules/.bin/esbuild'),
+        [
+          'check.mjs',
+          '--bundle',
+          '--platform=node',
+          '--format=esm',
+          ...(minify ? ['--minify'] : []),
+          `--outfile=${bundle}`,
+        ],
+        { cwd: folder },
+      )
+      expect(bundled.code).toBe(0)
+      const ran = await run(
+        process.execPath,
+        [bundle, join(PACKAGE_ROOT, 'test/fixtures/native-libraries/elf-x86_64.so')],
+        { cwd: bundles },
+      )
+      expect(ran.stderr).toBe('')
+      expect(ran.stdout).toBe('elf\n')
+      expect(ran.code).toBe(0)
+      const text = await readFile(bundle, 'utf8')
+      expect(text).toContain('@license')
+      expect(text).toContain('object 0.41.1')
+      expect(text).toContain('Permission is hereby granted')
+    }
 
     const content = 'a pinned file\n'
     const server = await startServer((request, response) =>

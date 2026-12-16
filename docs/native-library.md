@@ -13,7 +13,9 @@
 
 ### How the headers are read
 
-The [object](https://github.com/gimli-rs/object) crate does the parsing. It's compiled to WebAssembly from `native/library-reader/` and bundled in the package as `library-reader.wasm`, so reading a library needs no tool on the host, works the same on macOS and Linux, and reads bytes in memory, such as a `.so` inside an APK.
+The [object](https://github.com/gimli-rs/object) crate does the parsing. It's compiled to WebAssembly from `native/library-reader/`, so reading a library needs no tool on the host, works the same on macOS and Linux, and reads bytes in memory, such as a `.so` inside an APK.
+
+The module, `library-reader.wasm`, is bundled into the package's JavaScript as base64, in `src/native-library/library-reader-wasm.ts`, which `make wasm` generates. Reading a library loads no file from disk, so a bundle of code that reads libraries runs on its own, with nothing beside it. An `@license` comment above the base64 carries the MIT notice of every crate compiled in. esbuild keeps such comments and moves them to the end of the bundle, and terser, the minifier Rollup and webpack setups use, keeps them too; webpack's default setup moves them into a `.LICENSE.txt` file beside the bundle. A consumer that strips legal comments, such as with esbuild's `--legal-comments=none`, must ship the notice another way, for instance the package's full notice, `dist/native-library/THIRD_PARTY_LICENSES.md`.
 
 The module reports facts only, as JSON that `ReaderOutputSchema` (`src/native-library/reader-output.ts`) checks: each ELF symbol's binding and visibility numbers, each Mach-O load command's values. stellar-build's rules apply in TypeScript, in `nativeLibraryFromReader`: which formats it reads, what counts as exported, which versions are glibc's. So another parser could replace the object crate by reporting the same JSON. `test/fixtures/native-libraries/reader-output/` records what the module reports for each fixture, and is the test such a replacement must pass.
 

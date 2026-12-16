@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- The library reader's WebAssembly is inside the package's JavaScript, as base64, so a bundle of code that reads
+  libraries, through `readNativeLibrary` or the commands that call it, runs without `library-reader.wasm` beside it.
+- The bundle carries the MIT notice of the crates compiled into the reader, in an `@license` comment, which esbuild
+  and terser keep.
+- `dist/native-library/library-reader.wasm` is gone. `dist/native-library/THIRD_PARTY_LICENSES.md` still ships.
+
 ## 0.2.0
 
 This is a minor version: `InspectedPackage`'s native library headers changed, as `docs/publishing.md` requires

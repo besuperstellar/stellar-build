@@ -1,0 +1,11 @@
+engine biome(1.0)
+language js(typescript, jsx)
+
+`import.meta.$property` where {
+  $property <: or { `url`, `dirname`, `filename`, `resolve` },
+  register_diagnostic(
+    span=$property,
+    message="Code in src/ doesn't find files beside its own module: a bundler can't follow the path, so a bundle that runs this code fails. Carry the data in the code instead, as library-reader-wasm.ts does; see AGENTS.md, 'Rules'.",
+    severity="error"
+  )
+}

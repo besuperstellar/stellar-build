@@ -29,23 +29,25 @@ schemas: node_modules/.modules.yaml
 dist: schemas
 	rm -rf dist dist-pack
 	$(BIN)/tsc -p tsconfig.build.json
-	cp src/native-library/library-reader.wasm $(READER)/THIRD_PARTY_LICENSES.md dist/native-library/
+	cp $(READER)/THIRD_PARTY_LICENSES.md dist/native-library/
 	mkdir -p dist-pack
 	npm pack --pack-destination dist-pack
 
 clean:
 	rm -rf dist dist-pack
 
-# Writes src/native-library/library-reader.wasm and its THIRD_PARTY_LICENSES.md. Needs Docker.
+# Writes src/native-library/library-reader-wasm.ts, the reader module as base64, and its THIRD_PARTY_LICENSES.md.
+# Needs Docker.
 wasm:
 	$(call WASM_BUILD,wasm)
-	cp $(READER)/target/wasm/library-reader.wasm src/native-library/library-reader.wasm
+	cp $(READER)/target/wasm/library-reader-wasm.ts src/native-library/library-reader-wasm.ts
 	cp $(READER)/target/wasm/THIRD_PARTY_LICENSES.md $(READER)/THIRD_PARTY_LICENSES.md
 
-# Builds the module again and fails when it or its license notice differs from the committed one. Needs Docker.
+# Builds the module again and fails when library-reader-wasm.ts or THIRD_PARTY_LICENSES.md differs from the
+# committed one. Needs Docker.
 wasm-check:
 	$(call WASM_BUILD,wasm-check)
-	cmp $(READER)/target/wasm-check/library-reader.wasm src/native-library/library-reader.wasm || \
-		{ echo "library-reader.wasm differs from a fresh build: run make wasm"; exit 1; }
+	cmp $(READER)/target/wasm-check/library-reader-wasm.ts src/native-library/library-reader-wasm.ts || \
+		{ echo "library-reader-wasm.ts differs from a fresh build: run make wasm"; exit 1; }
 	cmp $(READER)/target/wasm-check/THIRD_PARTY_LICENSES.md $(READER)/THIRD_PARTY_LICENSES.md || \
 		{ echo "THIRD_PARTY_LICENSES.md differs from a fresh build: run make wasm"; exit 1; }
