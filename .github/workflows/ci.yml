@@ -43,3 +43,13 @@ jobs:
 
       - name: The Godot integration test
         run: STELLAR_BUILD_GODOT_TEST=1 node_modules/.bin/vitest run test/godot-integration.test.ts
+
+  # Rebuilds library-reader.wasm in the pinned Rust image, and fails when it differs from the committed module.
+  wasm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: make wasm-check
+        run: make wasm-check

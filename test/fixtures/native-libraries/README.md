@@ -1,7 +1,8 @@
 # Native library fixtures
 
-Each library was built on macOS arm64 from the sources in `source/`, with zig 0.17.0, Apple clang 21 and
-`lipo`.
+Each library but `elf-cxx-x86_64.so` was built on macOS arm64 from the sources in `source/`, with zig 0.17.0,
+Apple clang 21 and `lipo`. `elf-cxx-x86_64.so` needs g++: clang and zig don't give a symbol `STB_GNU_UNIQUE`
+binding.
 
 | File | Made with |
 | --- | --- |
@@ -12,6 +13,8 @@ Each library was built on macOS arm64 from the sources in `source/`, with zig 0.
 | `mach-o-universal.dylib` | `lipo -create mach-o-arm64.dylib mach-o-x86_64.dylib -output mach-o-universal.dylib`, which puts x86_64 first |
 | `mach-o-universal-64.dylib` | the same with `lipo -create -fat64` |
 | `java.class` | `javac --release 8` of `source/Example.java` |
+| `elf-cxx-x86_64.so` | in `ubuntu:24.04` (linux/amd64), with g++ 13.3.0 (`g++` package `4:13.2.0-7ubuntu1`): `g++ -shared -fPIC -O1 -s -o elf-cxx-x86_64.so source/cxx.cpp` |
+| `elf-cxx-x86_64.so.nm` | in the same container: `nm -D --defined-only elf-cxx-x86_64.so` |
 
 `libstdc++.so.6` is a library built for each target from `source/fake-libstdc++.c` with
 `zig cc -target <target> -shared -fPIC -O1 -s -Wl,-soname,libstdc++.so.6 -Wl,--version-script=source/fake-libstdc++.map`.
@@ -30,3 +33,10 @@ What each fixture holds:
 - Both Mach-O fixtures export `_stellar_exported`, `_stellar_sum` and `_stellar_weak`.
 - `mach-o-universal.dylib` starts with `FAT_MAGIC` and `mach-o-universal-64.dylib` with `FAT_MAGIC_64`.
 - `java.class` starts with `0xcafebabe`, like a universal Mach-O, followed by the class file version 52.0.
+- `mach-o-x86_64.dylib`'s exports trie is in `LC_DYLD_INFO_ONLY`, and names the same three symbols as its `LC_SYMTAB`.
+- `elf-cxx-x86_64.so` exports `stellar_count` and `stellar_names`; `stellar_counter`'s static, with `STB_GNU_UNIQUE`
+  binding (`nm` type `u`); and one weak `std::vector<std::string>` member (`W`). It links libstdc++ dynamically.
+
+`reader-output/` holds what `library-reader.wasm` reports for each library, before any rule applies. Vitest writes
+those files (`vitest run src/native-library/library-reader.test.ts -u`), and a change to them is reviewed in the diff:
+a reader that replaces the object crate must report the same.

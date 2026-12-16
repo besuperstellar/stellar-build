@@ -9,7 +9,8 @@ Android builds, and packages and publishes releases, for any Godot repository. I
 src/
   archives.ts, archives/              zip reading and writing, HTTP range reads, unpacking .tar.gz and .zip
   pinned-files.ts, pinned-files/      the lock (pinned-files.json), fetch, the shared cache, lock entries, local builds
-  native-library.ts, native-library/  ELF and Mach-O headers, macOS and glibc floors, the native-library floor command
+  native-library.ts, native-library/  ELF and Mach-O headers read by library-reader.wasm, macOS and glibc floors,
+                                      the native-library floor command
   godot.ts, godot/                    the folders Godot scans, .gdextension files, finding and running Godot, export templates
   godot-api.ts, godot-api/            Godot's API description derived from the pinned editor, its schemas, godot-cpp's CMake flags
   android.ts, android/                the pinned JDK and SDK, the toolchain, Godot's Android settings, inspecting APKs and .aar files
@@ -21,6 +22,8 @@ src/
   command.ts                          what a command handler returns, the exit code that follows, argument parsing
   versions.ts                         version comparison, shared by native-library and android
   *.test.ts                           Vitest tests, beside the code they test
+native/library-reader/                the Rust crate that becomes src/native-library/library-reader.wasm (make wasm):
+                                      the object crate, reporting a library's headers as JSON
 docs/                                 one document per subject
 schemas/                              generated JSON Schemas (make schemas), published with the package
 scripts/generate-schemas.ts           writes schemas/, or with --check compares them
@@ -51,6 +54,8 @@ make test       # Vitest
 make schemas    # writes schemas/*.schema.json from the Zod schemas
 make dist       # make schemas, builds dist/, then npm pack into dist-pack/
 make clean      # removes dist/ and dist-pack/
+make wasm       # builds src/native-library/library-reader.wasm in the pinned Rust image (needs Docker)
+make wasm-check # builds it again and compares it with the committed one, as CI does (needs Docker)
 ```
 
 `make check` and `make test` install the dependencies with pnpm 10 first. While changing one file, run its
@@ -58,10 +63,16 @@ tests alone: `node_modules/.bin/vitest run src/pinned-files/fetch.test.ts`.
 
 ## Rules
 
-- **TypeScript only,** run directly by Node 24 in development and compiled to `dist/` for publishing.
-- **No runtime dependency but `zod`.** Everything else is a `node:` module.
+- **TypeScript, plus one Rust crate.** The TypeScript runs directly on Node 24 in development and is compiled to
+  `dist/` for publishing. `native/library-reader/` is compiled to a committed WebAssembly module that reads ELF and
+  Mach-O headers with the object crate. It reports facts only: every rule about what they mean is in TypeScript.
+- **No runtime dependency but `zod`.** Everything else is a `node:` module, or the module above, which ships
+  inside the package rather than being installed.
 - **Every JSON read from outside goes through a Zod schema,** and its type comes from `z.infer`. That covers
-  locks, `.stellar-build/` state, `package.json`, and what `aws` and the GitHub API print.
+  locks, `.stellar-build/` state, `package.json`, what `aws` and the GitHub API print, and what
+  `library-reader.wasm` reports.
+- **`library-reader.wasm` and its `THIRD_PARTY_LICENSES.md` are generated, never edited.** Change the crate, then
+  run `make wasm`. CI's `make wasm-check` fails when they differ from a fresh build.
 - **The published JSON Schemas are generated, never edited.** Change the Zod schema, then run `make schemas`.
   `make check` fails when `schemas/` differs from a fresh generation.
 - **No knowledge of any one company or repository:** the package names no stack, profile, domain, plugin or

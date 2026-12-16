@@ -40,6 +40,8 @@ describe.runIf(process.env.STELLAR_BUILD_TARBALL_TEST === '1')('the packed tarba
     )
     expect(outside).toEqual([])
     expect(paths).toContain('package/dist/cli.js')
+    expect(paths).toContain('package/dist/native-library/library-reader.wasm')
+    expect(paths).toContain('package/dist/native-library/THIRD_PARTY_LICENSES.md')
     expect(paths.filter(path => path.includes('.test.'))).toEqual([])
   })
 
@@ -63,6 +65,22 @@ describe.runIf(process.env.STELLAR_BUILD_TARBALL_TEST === '1')('the packed tarba
     const help = await run(command, ['--help'], { cwd: folder })
     expect(help.code).toBe(0)
     expect(help.stdout).toMatch(/^Usage: stellar-build <command>/)
+
+    // Reading a library loads library-reader.wasm from the installed package's dist/.
+    const floor = await run(
+      command,
+      [
+        'native-library',
+        'floor',
+        join(PACKAGE_ROOT, 'test/fixtures/native-libraries/elf-x86_64.so'),
+        '--glibc',
+        '2.38',
+      ],
+      { cwd: folder },
+    )
+    expect(floor.stderr).toBe('')
+    expect(floor.stdout).toContain('elf-x86_64.so: glibc 2.38')
+    expect(floor.code).toBe(0)
 
     const content = 'a pinned file\n'
     const server = await startServer((request, response) =>

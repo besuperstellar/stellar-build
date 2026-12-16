@@ -4,10 +4,22 @@
 
 ## Reading a library
 
-`readNativeLibrary(bytes)` reads a 64-bit little-endian ELF library (x86_64 or aarch64) or a Mach-O library (thin or universal, x86_64 and arm64 slices). It returns `{ problem }` for anything else: a 32-bit file, another machine, a file cut short, or a file that is neither format.
+`readNativeLibrary(bytes)` reads a 64-bit little-endian ELF library (x86_64 or aarch64) or a Mach-O library (thin or universal, x86_64 and arm64 slices). It returns `{ problem }` for anything else: a 32-bit file, a big-endian ELF file, another machine or CPU, a file that is neither format, or one that is malformed or cut short.
 
 - **ELF:** `machine`; the `p_align` of each `PT_LOAD` segment (`loadAlignments`); the exported symbols; and the `GLIBC_*` versions `.gnu.version_r` names (`glibcVersionsNeeded`, lowest first). Other version names, such as `GLIBCXX_*` from libstdc++ and `GLIBC_PRIVATE`, are dropped.
+  - A symbol is exported when `.dynsym` defines it with global, weak or unique (`STB_GNU_UNIQUE`) binding and default or protected visibility. Unique binding matters most: glibc binds a unique symbol once for the whole process, even in a library opened with `RTLD_LOCAL`. g++ gives it to statics in inline functions and to some template members.
 - **Mach-O:** one entry per slice, with its `cpu`, its exported symbols, and `minimumMacos`: the oldest macOS it runs on (`minos`). That comes from `LC_BUILD_VERSION` when it names macOS, else from `LC_VERSION_MIN_MACOSX`. A slice built for another platform, such as iOS, has `minimumMacos: null`.
+  - The exported symbols are the names in the dyld exports trie, from `LC_DYLD_EXPORTS_TRIE`, `LC_DYLD_INFO` or `LC_DYLD_INFO_ONLY`: what `dyld` binds against. A slice with none of those commands falls back to the symbols `LC_SYMTAB` marks external, not private external, and defined in a section. Names keep the leading underscore the C compiler adds (`_main`).
+
+### How the headers are read
+
+The [object](https://github.com/gimli-rs/object) crate does the parsing. It's compiled to WebAssembly from `native/library-reader/` and bundled in the package as `library-reader.wasm`, so reading a library needs no tool on the host, works the same on macOS and Linux, and reads bytes in memory, such as a `.so` inside an APK.
+
+The module reports facts only, as JSON that `ReaderOutputSchema` (`src/native-library/reader-output.ts`) checks: each ELF symbol's binding and visibility numbers, each Mach-O load command's values. stellar-build's rules apply in TypeScript, in `nativeLibraryFromReader`: which formats it reads, what counts as exported, which versions are glibc's. So another parser could replace the object crate by reporting the same JSON. `test/fixtures/native-libraries/reader-output/` records what the module reports for each fixture, and is the test such a replacement must pass.
+
+Each library is read by a fresh instance of the module, so a library that makes the parser fail can't affect the next one. A parser failure is reported as `malformed: <message>`. The text after `malformed:` is the parser's own, and may change with it.
+
+Nothing yet bounds how long the module runs or how much memory it takes. A corrupt library that sent the parser into a loop would hang the call, and one that names a huge size could make the module use a lot of memory, up to WebAssembly's 4 GB limit. The object crate guards its exports-trie walk against cycles.
 
 `highestGlibc(library)` returns the newest glibc an ELF library needs, such as `2.38`, or null for a Mach-O library or one that names no glibc version. `hostGlibcVersion()` returns the glibc this process runs on, or null off glibc.
 

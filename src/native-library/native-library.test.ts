@@ -1,5 +1,8 @@
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
+  NATIVE_LIBRARY_FIXTURES,
   nativeLibraryFixtureBytes,
   readNativeLibraryFixture,
 } from '../../test/support/native-libraries.ts'
@@ -118,6 +121,25 @@ describe('readNativeLibrary on Mach-O', () => {
   })
 })
 
+describe('readNativeLibrary on a C++ library built with g++', () => {
+  it('lists exactly what nm -D --defined-only lists, unique binding included', async () => {
+    const listing = await readFile(join(NATIVE_LIBRARY_FIXTURES, 'elf-cxx-x86_64.so.nm'), 'utf8')
+    const symbols = listing
+      .trim()
+      .split('\n')
+      .map(line => line.split(' '))
+      .map(([, type, name]) => ({ type, name }))
+    expect(symbols.some(symbol => symbol.type === 'u')).toBe(true)
+    expect(symbols.some(symbol => symbol.type === 'W' && symbol.name?.startsWith('_ZNSt'))).toBe(
+      true,
+    )
+    const library = await readNativeLibraryFixture('elf-cxx-x86_64.so')
+    expect(library.format === 'elf' ? library.exportedSymbols : null).toEqual(
+      new Set(symbols.map(symbol => symbol.name)),
+    )
+  })
+})
+
 describe('readNativeLibrary on a truncated file', () => {
   for (const name of [
     'elf-x86_64.so',
@@ -130,7 +152,7 @@ describe('readNativeLibrary on a truncated file', () => {
       const bytes = await nativeLibraryFixtureBytes(name)
       for (const length of [5, 20, 64, 300, Math.floor(bytes.length / 2)]) {
         const result = readNativeLibrary(bytes.subarray(0, length))
-        expect(result).toEqual({ problem: expect.stringMatching(/^cut short|^not an ELF/) })
+        expect(result).toEqual({ problem: expect.stringMatching(/^malformed: |^not an ELF/) })
       }
     })
   }

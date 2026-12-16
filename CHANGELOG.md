@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- `readNativeLibrary` reads headers with the object crate, compiled to WebAssembly and bundled in the package as
+  `dist/native-library/library-reader.wasm`, with the licenses of the crates it holds beside it. stellar-build's own
+  ELF and Mach-O parser is gone. npm dependencies are unchanged.
+- ELF `exportedSymbols` now includes symbols with `STB_GNU_UNIQUE` binding, which g++ gives to statics in inline
+  functions and some template members. That changes `android inspect --json` output and `exportedSymbols`
+  expectations for libraries that have them.
+- A Mach-O slice with an exports trie in `LC_DYLD_INFO` or `LC_DYLD_INFO_ONLY` reads its exports from that trie, not
+  from `LC_SYMTAB`.
+- The problem for a malformed library reads `malformed: <the parser's message>`. The problems for files that aren't
+  read (32-bit, big-endian, another machine or CPU, neither format) are unchanged, and a universal file with a 32-bit
+  slice gets the 32-bit Mach-O problem.
+
 ## 0.1.4
 
 - `stellar-build native-library floor <library>… [--macos <version>] [--glibc <version>]` prints what each library

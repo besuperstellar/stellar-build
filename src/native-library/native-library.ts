@@ -1,27 +1,52 @@
 import { z } from 'zod'
 import { compareVersions } from '../versions.ts'
-import { MalformedLibraryError } from './byte-reader.ts'
-import { type ElfLibrary, isElf, readElf, withoutGlibcPrefix } from './elf.ts'
-import { type MachOLibrary, machOKind, readMachO } from './mach-o.ts'
+import { runLibraryReader } from './library-reader.ts'
+import {
+  nativeLibraryFromReader,
+  ReaderOutputSchema,
+  universalHeaderProblem,
+  withoutGlibcPrefix,
+} from './reader-output.ts'
+
+export type ElfLibrary = {
+  format: 'elf'
+  machine: 'aarch64' | 'x86_64'
+  /** The `p_align` of each `PT_LOAD` segment, in program header order. */
+  loadAlignments: number[]
+  /**
+   * The names `.dynsym` defines with global, weak or unique binding and default or protected
+   * visibility.
+   */
+  exportedSymbols: Set<string>
+  /** The `GLIBC_<major>.<minor>[.<patch>]` versions `.gnu.version_r` names, unique, lowest first. */
+  glibcVersionsNeeded: string[]
+}
+
+export type MachOArchitecture = {
+  cpu: 'arm64' | 'x86_64'
+  /** The macOS version the library needs, such as `12.0`, or null when it names none. */
+  minimumMacos: string | null
+  /** The names the library exports, with the leading underscore the C compiler adds (`_main`). */
+  exportedSymbols: Set<string>
+}
+
+export type MachOLibrary = { format: 'mach-o'; architectures: MachOArchitecture[] }
 
 export type NativeLibrary = ElfLibrary | MachOLibrary
 
 /**
  * Reads the headers of an ELF or Mach-O library. Returns a problem for a file that is neither, a
- * kind this reader doesn't cover (32-bit, big-endian, another machine), or one cut short.
+ * kind this reader doesn't cover (32-bit, big-endian, another machine or CPU), or one that is
+ * malformed or cut short. The text after `malformed:` is the parser's own, and may change with it.
  */
 export function readNativeLibrary(bytes: Uint8Array): NativeLibrary | { problem: string } {
-  try {
-    if (isElf(bytes)) return readElf(bytes)
-    const kind = machOKind(bytes)
-    if (kind === 'thin-32-bit')
-      return { problem: 'a 32-bit Mach-O file: only 64-bit libraries are read' }
-    if (kind !== null) return readMachO(bytes)
-    return { problem: 'not an ELF or Mach-O library' }
-  } catch (error) {
-    if (error instanceof MalformedLibraryError) return { problem: error.message }
-    throw error
+  const universalProblem = universalHeaderProblem(bytes)
+  if (universalProblem !== null) return { problem: universalProblem }
+  const output = ReaderOutputSchema.safeParse(runLibraryReader(bytes))
+  if (!output.success) {
+    throw new Error(`the library reader returned unexpected output: ${output.error.message}`)
   }
+  return nativeLibraryFromReader(output.data)
 }
 
 /** Returns the highest glibc version an ELF library needs, such as `2.38`, or null for none. */

@@ -1,6 +1,5 @@
 import { compareVersions } from '../versions.ts'
-import type { MachOArchitecture } from './mach-o.ts'
-import { highestGlibc, type NativeLibrary } from './native-library.ts'
+import { highestGlibc, type MachOArchitecture, type NativeLibrary } from './native-library.ts'
 
 /** A version made of dotted numbers, such as `12.0` or `2.35`, which a floor must be. */
 export const DOTTED_VERSION = /^\d+(\.\d+)*$/

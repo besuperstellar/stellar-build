@@ -1,0 +1,45 @@
+{
+  "kind": "mach-o",
+  "slices": [
+    {
+      "cpuType": 16777228,
+      "is64": true,
+      "contents": {
+        "buildVersions": [
+          {
+            "platform": 1,
+            "minos": "12.0"
+          }
+        ],
+        "versionMinMacos": null,
+        "exports": [
+          "_stellar_exported",
+          "_stellar_sum",
+          "_stellar_weak"
+        ],
+        "symbols": [
+          {
+            "name": "_stellar_hidden",
+            "type": 30,
+            "section": 1
+          },
+          {
+            "name": "_stellar_exported",
+            "type": 15,
+            "section": 1
+          },
+          {
+            "name": "_stellar_sum",
+            "type": 15,
+            "section": 1
+          },
+          {
+            "name": "_stellar_weak",
+            "type": 15,
+            "section": 1
+          }
+        ]
+      }
+    }
+  ]
+}

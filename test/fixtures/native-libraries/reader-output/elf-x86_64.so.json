@@ -1,0 +1,89 @@
+{
+  "kind": "elf",
+  "is64": true,
+  "littleEndian": true,
+  "machine": 62,
+  "contents": {
+    "loadAlignments": [
+      4096,
+      4096,
+      4096
+    ],
+    "dynamicSymbols": [
+      {
+        "name": "",
+        "binding": 0,
+        "visibility": 0,
+        "defined": false
+      },
+      {
+        "name": "strncpy",
+        "binding": 1,
+        "visibility": 0,
+        "defined": false
+      },
+      {
+        "name": "strlcpy",
+        "binding": 1,
+        "visibility": 0,
+        "defined": false
+      },
+      {
+        "name": "strlen",
+        "binding": 1,
+        "visibility": 0,
+        "defined": false
+      },
+      {
+        "name": "fake_cxx",
+        "binding": 1,
+        "visibility": 0,
+        "defined": false
+      },
+      {
+        "name": "fake_abi",
+        "binding": 1,
+        "visibility": 0,
+        "defined": false
+      },
+      {
+        "name": "fake_private",
+        "binding": 1,
+        "visibility": 0,
+        "defined": false
+      },
+      {
+        "name": "__stack_chk_fail",
+        "binding": 1,
+        "visibility": 0,
+        "defined": false
+      },
+      {
+        "name": "stellar_exported",
+        "binding": 1,
+        "visibility": 0,
+        "defined": true
+      },
+      {
+        "name": "stellar_weak",
+        "binding": 2,
+        "visibility": 0,
+        "defined": true
+      },
+      {
+        "name": "stellar_copy",
+        "binding": 1,
+        "visibility": 0,
+        "defined": true
+      }
+    ],
+    "versionsNeeded": [
+      "GLIBCXX_3.4.30",
+      "CXXABI_1.3",
+      "GLIBC_PRIVATE",
+      "GLIBC_2.2.5",
+      "GLIBC_2.4",
+      "GLIBC_2.38"
+    ]
+  }
+}

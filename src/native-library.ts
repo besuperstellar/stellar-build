@@ -1,5 +1,4 @@
 export { nativeLibraryFloorCommand } from './native-library/commands.ts'
-export type { ElfLibrary } from './native-library/elf.ts'
 export {
   DOTTED_VERSION,
   type LibraryFloors,
@@ -7,10 +6,12 @@ export {
   libraryFloorProblems,
   libraryRequirements,
 } from './native-library/floor.ts'
-export type { MachOArchitecture, MachOLibrary } from './native-library/mach-o.ts'
 export {
+  type ElfLibrary,
   highestGlibc,
   hostGlibcVersion,
+  type MachOArchitecture,
+  type MachOLibrary,
   type NativeLibrary,
   readNativeLibrary,
 } from './native-library/native-library.ts'

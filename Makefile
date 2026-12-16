@@ -1,6 +1,13 @@
 BIN := node_modules/.bin
+# rust:1.100.1 for linux/amd64. The module's bytes depend on the toolchain, so the image is pinned by digest.
+RUST_IMAGE := rust@sha256:df62ac7989cb1de3fe91497ed50fdb5148534baafcb75bdabef0a5f7b965f7a2
+READER := native/library-reader
+# Mounts target/, which outlives the build, and lets build.sh create its folder there: Docker Desktop can mount a
+# folder that was just deleted and recreated on the host as one that doesn't exist.
+WASM_BUILD = mkdir -p $(READER)/target && docker run --rm --platform linux/amd64 -v "$(CURDIR)/$(READER):/build:ro" \
+	-v "$(CURDIR)/$(READER)/target:/out" $(RUST_IMAGE) sh /build/build.sh $(1)
 
-.PHONY: all check test schemas dist clean
+.PHONY: all check test schemas dist clean wasm wasm-check
 
 all: check test
 
@@ -22,8 +29,23 @@ schemas: node_modules/.modules.yaml
 dist: schemas
 	rm -rf dist dist-pack
 	$(BIN)/tsc -p tsconfig.build.json
+	cp src/native-library/library-reader.wasm $(READER)/THIRD_PARTY_LICENSES.md dist/native-library/
 	mkdir -p dist-pack
 	npm pack --pack-destination dist-pack
 
 clean:
 	rm -rf dist dist-pack
+
+# Writes src/native-library/library-reader.wasm and its THIRD_PARTY_LICENSES.md. Needs Docker.
+wasm:
+	$(call WASM_BUILD,wasm)
+	cp $(READER)/target/wasm/library-reader.wasm src/native-library/library-reader.wasm
+	cp $(READER)/target/wasm/THIRD_PARTY_LICENSES.md $(READER)/THIRD_PARTY_LICENSES.md
+
+# Builds the module again and fails when it or its license notice differs from the committed one. Needs Docker.
+wasm-check:
+	$(call WASM_BUILD,wasm-check)
+	cmp $(READER)/target/wasm-check/library-reader.wasm src/native-library/library-reader.wasm || \
+		{ echo "library-reader.wasm differs from a fresh build: run make wasm"; exit 1; }
+	cmp $(READER)/target/wasm-check/THIRD_PARTY_LICENSES.md $(READER)/THIRD_PARTY_LICENSES.md || \
+		{ echo "THIRD_PARTY_LICENSES.md differs from a fresh build: run make wasm"; exit 1; }

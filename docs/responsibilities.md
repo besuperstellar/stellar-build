@@ -8,7 +8,7 @@ The package is organized into three layers. Each layer depends only on layers ab
 
 1. **Formats** (no knowledge of Godot, Android, or any repository)
    - `@besuperstellar/stellar-build/archives`: zip reading and writing, HTTP range reads, unpacking `.tar.gz` and `.zip`.
-   - `@besuperstellar/stellar-build/native-library`: ELF and Mach-O header parsing, version comparison, and macOS and glibc floor checks.
+   - `@besuperstellar/stellar-build/native-library`: ELF and Mach-O headers, read by the object crate compiled to WebAssembly, with stellar-build's rules on what they mean; version comparison; and macOS and glibc floor checks.
 2. **Pinned files** (no knowledge of Godot or Android)
    - `@besuperstellar/stellar-build/pinned-files`: lock format, SHA-256 verification, shared cache, repository installation, and local build tracking. Writes only inside the repository and the shared cache.
 3. **Adapters** (built on the layers above)

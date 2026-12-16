@@ -1,0 +1,133 @@
+{
+  "kind": "elf",
+  "is64": true,
+  "littleEndian": true,
+  "machine": 62,
+  "contents": {
+    "loadAlignments": [
+      4096,
+      4096,
+      4096,
+      4096
+    ],
+    "dynamicSymbols": [
+      {
+        "name": "",
+        "binding": 0,
+        "visibility": 0,
+        "defined": false
+      },
+      {
+        "name": "__cxa_finalize",
+        "binding": 2,
+        "visibility": 0,
+        "defined": false
+      },
+      {
+        "name": "_ZSt20__throw_length_errorPKc",
+        "binding": 1,
+        "visibility": 0,
+        "defined": false
+      },
+      {
+        "name": "_Znwm",
+        "binding": 1,
+        "visibility": 0,
+        "defined": false
+      },
+      {
+        "name": "_ZdlPvm",
+        "binding": 1,
+        "visibility": 0,
+        "defined": false
+      },
+      {
+        "name": "__stack_chk_fail",
+        "binding": 1,
+        "visibility": 0,
+        "defined": false
+      },
+      {
+        "name": "_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE12_M_constructEmc",
+        "binding": 1,
+        "visibility": 0,
+        "defined": false
+      },
+      {
+        "name": "_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE10_M_disposeEv",
+        "binding": 1,
+        "visibility": 0,
+        "defined": false
+      },
+      {
+        "name": "_ZNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEE10_M_replaceEmmPKcm",
+        "binding": 1,
+        "visibility": 0,
+        "defined": false
+      },
+      {
+        "name": "__gxx_personality_v0",
+        "binding": 1,
+        "visibility": 0,
+        "defined": false
+      },
+      {
+        "name": "_ITM_deregisterTMCloneTable",
+        "binding": 2,
+        "visibility": 0,
+        "defined": false
+      },
+      {
+        "name": "_Unwind_Resume",
+        "binding": 1,
+        "visibility": 0,
+        "defined": false
+      },
+      {
+        "name": "__gmon_start__",
+        "binding": 2,
+        "visibility": 0,
+        "defined": false
+      },
+      {
+        "name": "_ITM_registerTMCloneTable",
+        "binding": 2,
+        "visibility": 0,
+        "defined": false
+      },
+      {
+        "name": "_ZNSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS5_EE17_M_realloc_insertIJS5_EEEvN9__gnu_cxx17__normal_iteratorIPS5_S7_EEDpOT_",
+        "binding": 2,
+        "visibility": 0,
+        "defined": true
+      },
+      {
+        "name": "_Z13stellar_countv",
+        "binding": 1,
+        "visibility": 0,
+        "defined": true
+      },
+      {
+        "name": "_ZZ15stellar_countervE7counter",
+        "binding": 10,
+        "visibility": 0,
+        "defined": true
+      },
+      {
+        "name": "_Z13stellar_namesB5cxx11i",
+        "binding": 1,
+        "visibility": 0,
+        "defined": true
+      }
+    ],
+    "versionsNeeded": [
+      "GCC_3.0",
+      "CXXABI_1.3",
+      "GLIBCXX_3.4.21",
+      "CXXABI_1.3.9",
+      "GLIBCXX_3.4",
+      "GLIBC_2.4",
+      "GLIBC_2.2.5"
+    ]
+  }
+}

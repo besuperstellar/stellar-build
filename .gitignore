@@ -3,3 +3,4 @@ dist/
 dist-pack/
 .stellar-build/
 .plans/
+native/library-reader/target/

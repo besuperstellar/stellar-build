@@ -1,0 +1,22 @@
+[package]
+name = "library-reader"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "MIT"
+description = "Reads ELF and Mach-O headers with the object crate, for stellar-build's native-library module"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+object = { version = "=0.41.1", default-features = false, features = ["read_core", "elf", "macho", "std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
