@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 This is a minor version: `InspectedPackage`'s native library headers changed, as `docs/publishing.md` requires
 before 1.0.
@@ -27,6 +27,7 @@ before 1.0.
 - The problem for a malformed library reads `malformed: <the parser's message>`. The problems for files that aren't
   read (32-bit, big-endian, another machine or CPU, neither format) are unchanged, and a universal file with a 32-bit
   slice gets the 32-bit Mach-O problem.
+- The JSON Schemas' `$id` names 0.2.0.
 
 ## 0.1.4
 
