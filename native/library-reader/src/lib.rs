@@ -33,12 +33,21 @@ enum Contents<T> {
     Malformed { malformed: String },
 }
 
-impl<T> From<object::Result<T>> for Contents<T> {
-    fn from(result: object::Result<T>) -> Self {
+impl<T> From<Result<T, Failure>> for Contents<T> {
+    fn from(result: Result<T, Failure>) -> Self {
         match result {
             Ok(contents) => Contents::Read(contents),
-            Err(error) => Contents::Malformed { malformed: error.to_string() },
+            Err(Failure(malformed)) => Contents::Malformed { malformed },
         }
+    }
+}
+
+/// Why a library couldn't be read: the object crate's message, or one of this shim's.
+struct Failure(String);
+
+impl From<object::Error> for Failure {
+    fn from(error: object::Error) -> Self {
+        Failure(error.to_string())
     }
 }
 
@@ -119,21 +128,23 @@ pub extern "C" fn result_length() -> usize {
 }
 
 fn read(bytes: &[u8]) -> Output {
-    let result = match FileKind::parse(bytes) {
-        Ok(FileKind::Elf32) => read_elf::<elf::FileHeader32<Endianness>>(bytes),
-        Ok(FileKind::Elf64) => read_elf::<elf::FileHeader64<Endianness>>(bytes),
-        Ok(FileKind::MachO32 | FileKind::MachO64) => read_slice(bytes).map(|slice| Output::MachO { slices: vec![slice] }),
-        Ok(FileKind::MachOFat32) => read_universal(bytes, MachOFatFile32::parse(bytes).map(|fat| fat.arches())),
-        Ok(FileKind::MachOFat64) => read_universal(bytes, MachOFatFile64::parse(bytes).map(|fat| fat.arches())),
-        Ok(_) => Ok(Output::Unrecognized),
-        Err(error) => Err(error.to_string()),
-    };
-    result.unwrap_or_else(|message| Output::Malformed { message })
+    read_kind(bytes).unwrap_or_else(|Failure(message)| Output::Malformed { message })
 }
 
-fn read_elf<Header: FileHeader<Endian = Endianness>>(bytes: &[u8]) -> Result<Output, String> {
-    let header = Header::parse(bytes).map_err(|error| error.to_string())?;
-    let endian = header.endian().map_err(|error| error.to_string())?;
+fn read_kind(bytes: &[u8]) -> Result<Output, Failure> {
+    match FileKind::parse(bytes)? {
+        FileKind::Elf32 => read_elf::<elf::FileHeader32<Endianness>>(bytes),
+        FileKind::Elf64 => read_elf::<elf::FileHeader64<Endianness>>(bytes),
+        FileKind::MachO32 | FileKind::MachO64 => Ok(Output::MachO { slices: vec![read_slice(bytes)?] }),
+        FileKind::MachOFat32 => read_universal(bytes, MachOFatFile32::parse(bytes)?.arches()),
+        FileKind::MachOFat64 => read_universal(bytes, MachOFatFile64::parse(bytes)?.arches()),
+        _ => Ok(Output::Unrecognized),
+    }
+}
+
+fn read_elf<Header: FileHeader<Endian = Endianness>>(bytes: &[u8]) -> Result<Output, Failure> {
+    let header = Header::parse(bytes)?;
+    let endian = header.endian()?;
     Ok(Output::Elf {
         is64: header.is_type_64(),
         little_endian: endian.is_little_endian(),
@@ -146,7 +157,7 @@ fn read_elf_contents<Header: FileHeader<Endian = Endianness>>(
     header: &Header,
     endian: Endianness,
     bytes: &[u8],
-) -> object::Result<ElfContents> {
+) -> Result<ElfContents, Failure> {
     let load_alignments = header
         .program_headers(endian, bytes)?
         .iter()
@@ -165,7 +176,7 @@ fn read_elf_contents<Header: FileHeader<Endian = Endianness>>(
                 defined: symbol.st_shndx(endian) != elf::SHN_UNDEF,
             })
         })
-        .collect::<object::Result<_>>()?;
+        .collect::<Result<_, Failure>>()?;
     let mut versions_needed = Vec::new();
     if let Some((mut needs, link)) = sections.gnu_verneed(endian, bytes)? {
         let strings = sections.strings(endian, bytes, link)?;
@@ -178,26 +189,22 @@ fn read_elf_contents<Header: FileHeader<Endian = Endianness>>(
     Ok(ElfContents { load_alignments, dynamic_symbols, versions_needed })
 }
 
-fn read_universal<Arch: FatArch>(bytes: &[u8], arches: object::Result<&[Arch]>) -> Result<Output, String> {
-    let slices = arches
-        .map_err(|error| error.to_string())?
-        .iter()
-        .map(|arch| read_slice(arch.data(bytes).map_err(|error| error.to_string())?))
-        .collect::<Result<_, _>>()?;
+fn read_universal<Arch: FatArch>(bytes: &[u8], arches: &[Arch]) -> Result<Output, Failure> {
+    let slices = arches.iter().map(|arch| read_slice(arch.data(bytes)?)).collect::<Result<_, _>>()?;
     Ok(Output::MachO { slices })
 }
 
-fn read_slice(bytes: &[u8]) -> Result<Slice, String> {
-    match FileKind::parse(bytes).map_err(|error| error.to_string())? {
+fn read_slice(bytes: &[u8]) -> Result<Slice, Failure> {
+    match FileKind::parse(bytes)? {
         FileKind::MachO64 => read_thin::<macho::MachHeader64<Endianness>>(bytes),
         FileKind::MachO32 => read_thin::<macho::MachHeader32<Endianness>>(bytes),
-        _ => Err("an architecture of the universal file isn't a Mach-O file".to_string()),
+        _ => Err(Failure("an architecture of the universal file isn't a Mach-O file".to_string())),
     }
 }
 
-fn read_thin<Header: MachHeader<Endian = Endianness>>(bytes: &[u8]) -> Result<Slice, String> {
-    let header = Header::parse(bytes, 0).map_err(|error| error.to_string())?;
-    let endian = header.endian().map_err(|error| error.to_string())?;
+fn read_thin<Header: MachHeader<Endian = Endianness>>(bytes: &[u8]) -> Result<Slice, Failure> {
+    let header = Header::parse(bytes, 0)?;
+    let endian = header.endian()?;
     Ok(Slice {
         cpu_type: header.cputype(endian).0,
         is64: header.is_type_64(),
@@ -209,26 +216,26 @@ fn read_slice_contents<Header: MachHeader<Endian = Endianness>>(
     header: &Header,
     endian: Endianness,
     bytes: &[u8],
-) -> object::Result<SliceContents> {
+) -> Result<SliceContents, Failure> {
     let mut contents =
         SliceContents { build_versions: Vec::new(), version_min_macos: None, exports: None, symbols: Vec::new() };
     let mut commands = header.load_commands(endian, bytes, 0)?;
     while let Some(command) = commands.next()? {
-        match command.variant()? {
-            LoadCommandVariant::BuildVersion(build, _) => contents.build_versions.push(BuildVersion {
-                platform: build.platform.get(endian).0,
-                minos: packed_version(build.minos.get(endian).0),
-            }),
+        let trie = match command.variant()? {
+            LoadCommandVariant::BuildVersion(build, _) => {
+                contents.build_versions.push(BuildVersion {
+                    platform: build.platform.get(endian).0,
+                    minos: packed_version(build.minos.get(endian).0),
+                });
+                None
+            }
             LoadCommandVariant::VersionMin(minimum) if command.cmd() == macho::LC_VERSION_MIN_MACOSX => {
                 contents.version_min_macos = Some(packed_version(minimum.version.get(endian).0));
+                None
             }
-            LoadCommandVariant::DyldInfo(info) => {
-                let names = info.exports_trie(endian, bytes)?.map(|export| Ok(text(export?.name())));
-                extend_exports(&mut contents, names)?;
-            }
+            LoadCommandVariant::DyldInfo(info) => Some(info.exports_trie(endian, bytes)?),
             LoadCommandVariant::LinkeditData(data) if command.cmd() == macho::LC_DYLD_EXPORTS_TRIE => {
-                let names = data.exports_trie(endian, bytes)?.map(|export| Ok(text(export?.name())));
-                extend_exports(&mut contents, names)?;
+                Some(data.exports_trie(endian, bytes)?)
             }
             LoadCommandVariant::Symtab(symtab) => {
                 let table = symtab.symbols::<Header, _>(endian, bytes)?;
@@ -239,23 +246,19 @@ fn read_slice_contents<Header: MachHeader<Endian = Endianness>>(
                         section: symbol.n_sect(),
                     });
                 }
+                None
             }
-            _ => {}
+            _ => None,
+        };
+        // Any trie makes the exports a list, even an empty one, so TypeScript reads no LC_SYMTAB fallback.
+        if let Some(trie) = trie {
+            let exports = contents.exports.get_or_insert_with(Vec::new);
+            for export in trie {
+                exports.push(text(export?.name()));
+            }
         }
     }
     Ok(contents)
-}
-
-/// Adds a trie's names to the slice's exports, which become a list, empty or not, as soon as any trie is present.
-fn extend_exports(
-    contents: &mut SliceContents,
-    names: impl Iterator<Item = object::Result<String>>,
-) -> object::Result<()> {
-    let exports = contents.exports.get_or_insert_with(Vec::new);
-    for name in names {
-        exports.push(name?);
-    }
-    Ok(())
 }
 
 /// Returns a version packed as `xxxx.yy.zz` in nibbles, as `otool` prints it: `12.0`, `10.13.4`.

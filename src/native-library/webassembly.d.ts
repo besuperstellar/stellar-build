@@ -13,7 +13,6 @@ declare namespace WebAssembly {
     readonly buffer: ArrayBuffer
   }
   class RuntimeError extends Error {}
-  // biome-ignore lint/complexity/noBannedTypes: an export is any function the module defines.
-  type ExportValue = Function | Memory | object
-  type Exports = Record<string, ExportValue>
+  // library-reader.ts checks each export's kind before it uses one.
+  type Exports = Record<string, unknown>
 }
