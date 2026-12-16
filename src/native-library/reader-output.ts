@@ -139,20 +139,21 @@ function elfLibrary(
   }
   if ('malformed' in output.contents) return { problem: `malformed: ${output.contents.malformed}` }
   const { loadAlignments, dynamicSymbols, versionsNeeded } = output.contents
+  const exported = dynamicSymbols.filter(
+    symbol =>
+      symbol.defined &&
+      EXPORTED_BINDINGS.has(symbol.binding) &&
+      (symbol.visibility === STV_DEFAULT || symbol.visibility === STV_PROTECTED),
+  )
+  const namesBound = (binding: number) =>
+    new Set(exported.filter(symbol => symbol.binding === binding).map(symbol => symbol.name))
   return {
     format: 'elf',
     machine,
     loadAlignments,
-    exportedSymbols: new Set(
-      dynamicSymbols
-        .filter(
-          symbol =>
-            symbol.defined &&
-            EXPORTED_BINDINGS.has(symbol.binding) &&
-            (symbol.visibility === STV_DEFAULT || symbol.visibility === STV_PROTECTED),
-        )
-        .map(symbol => symbol.name),
-    ),
+    exportedSymbols: new Set(exported.map(symbol => symbol.name)),
+    weakExportedSymbols: namesBound(STB_WEAK),
+    uniqueExportedSymbols: namesBound(STB_GNU_UNIQUE),
     glibcVersionsNeeded: [...new Set(versionsNeeded.filter(name => GLIBC_VERSION.test(name)))].sort(
       (left, right) => compareVersions(withoutGlibcPrefix(left), withoutGlibcPrefix(right)),
     ),

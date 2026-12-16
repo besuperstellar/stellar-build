@@ -13,6 +13,8 @@ const NO_GLIBC: NativeLibrary = {
   machine: 'x86_64',
   loadAlignments: [4096],
   exportedSymbols: new Set(),
+  weakExportedSymbols: new Set(),
+  uniqueExportedSymbols: new Set(),
   glibcVersionsNeeded: [],
 }
 

@@ -1,5 +1,12 @@
 export { nativeLibraryFloorCommand } from './native-library/commands.ts'
 export {
+  isCxxRuntimeName,
+  type LibraryExportLimits,
+  type LibraryExports,
+  libraryExportProblems,
+  libraryExports,
+} from './native-library/exports.ts'
+export {
   DOTTED_VERSION,
   type LibraryFloors,
   type LibraryRequirement,
@@ -8,6 +15,7 @@ export {
 } from './native-library/floor.ts'
 export {
   type ElfLibrary,
+  exportedSymbolNames,
   highestGlibc,
   hostGlibcVersion,
   type MachOArchitecture,

@@ -17,6 +17,8 @@ describe('readNativeLibrary on ELF', () => {
       machine: 'x86_64',
       loadAlignments: [4096, 4096, 4096],
       exportedSymbols: new Set(['stellar_exported', 'stellar_weak', 'stellar_copy']),
+      weakExportedSymbols: new Set(['stellar_weak']),
+      uniqueExportedSymbols: new Set(),
       glibcVersionsNeeded: ['GLIBC_2.2.5', 'GLIBC_2.4', 'GLIBC_2.38'],
     })
   })
@@ -27,6 +29,8 @@ describe('readNativeLibrary on ELF', () => {
       machine: 'aarch64',
       loadAlignments: [16384, 16384, 16384],
       exportedSymbols: new Set(['stellar_exported', 'stellar_weak', 'stellar_copy']),
+      weakExportedSymbols: new Set(['stellar_weak']),
+      uniqueExportedSymbols: new Set(),
       glibcVersionsNeeded: ['GLIBC_2.17', 'GLIBC_2.38'],
     })
   })
@@ -56,6 +60,8 @@ describe('highestGlibc', () => {
         machine: 'x86_64',
         loadAlignments: [],
         exportedSymbols: new Set(),
+        weakExportedSymbols: new Set(),
+        uniqueExportedSymbols: new Set(),
         glibcVersionsNeeded: ['GLIBC_2.38', 'GLIBC_2.4', 'GLIBC_2.2.5'],
       }),
     ).toBe('2.38')
@@ -68,6 +74,8 @@ describe('highestGlibc', () => {
         machine: 'aarch64',
         loadAlignments: [],
         exportedSymbols: new Set(),
+        weakExportedSymbols: new Set(),
+        uniqueExportedSymbols: new Set(),
         glibcVersionsNeeded: [],
       }),
     ).toBeNull()
@@ -122,7 +130,7 @@ describe('readNativeLibrary on Mach-O', () => {
 })
 
 describe('readNativeLibrary on a C++ library built with g++', () => {
-  it('lists exactly what nm -D --defined-only lists, unique binding included', async () => {
+  it('lists exactly what nm -D --defined-only lists, weak and unique bindings each apart', async () => {
     const listing = await readFile(join(NATIVE_LIBRARY_FIXTURES, 'elf-cxx-x86_64.so.nm'), 'utf8')
     const symbols = listing
       .trim()
@@ -137,6 +145,12 @@ describe('readNativeLibrary on a C++ library built with g++', () => {
     expect(library.format === 'elf' ? library.exportedSymbols : null).toEqual(
       new Set(symbols.map(symbol => symbol.name)),
     )
+    const named = (types: string[]) =>
+      new Set(
+        symbols.filter(symbol => types.includes(symbol.type ?? '')).map(symbol => symbol.name),
+      )
+    expect(library.format === 'elf' ? library.weakExportedSymbols : null).toEqual(named(['W', 'V']))
+    expect(library.format === 'elf' ? library.uniqueExportedSymbols : null).toEqual(named(['u']))
   })
 })
 

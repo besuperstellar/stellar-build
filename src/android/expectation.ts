@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { NativeLibrary } from '../native-library/native-library.ts'
+import { exportedSymbolNames } from '../native-library/native-library.ts'
 import type { InspectedPackage } from './inspect.ts'
 
 const ClassNameSchema = z
@@ -138,7 +138,7 @@ export function inspectionProblems(
       problems.push(`${path}: ${library.headers.problem}`)
       continue
     }
-    const exported = exportedSymbols(library.headers)
+    const exported = exportedSymbolNames(library.headers)
     const missing = symbols.filter(symbol => !exported.has(symbol))
     if (missing.length > 0) problems.push(`${path} doesn't export ${missing.join(', ')}`)
   }
@@ -202,9 +202,4 @@ function pageSizeProblems(inspected: InspectedPackage, pageSize: number): string
     }
   }
   return problems
-}
-
-function exportedSymbols(library: NativeLibrary): Set<string> {
-  if (library.format === 'elf') return library.exportedSymbols
-  return new Set(library.architectures.flatMap(architecture => [...architecture.exportedSymbols]))
 }

@@ -15,9 +15,13 @@ export type ElfLibrary = {
   loadAlignments: number[]
   /**
    * The names `.dynsym` defines with global, weak or unique binding and default or protected
-   * visibility.
+   * visibility. Those not in `weakExportedSymbols` or `uniqueExportedSymbols` have global binding.
    */
   exportedSymbols: Set<string>
+  /** The exported names with `STB_WEAK` binding, which another definition may replace. */
+  weakExportedSymbols: Set<string>
+  /** The exported names with `STB_GNU_UNIQUE` binding, which glibc binds once for the whole process. */
+  uniqueExportedSymbols: Set<string>
   /** The `GLIBC_<major>.<minor>[.<patch>]` versions `.gnu.version_r` names, unique, lowest first. */
   glibcVersionsNeeded: string[]
 }
@@ -47,6 +51,12 @@ export function readNativeLibrary(bytes: Uint8Array): NativeLibrary | { problem:
     throw new Error(`the library reader returned unexpected output: ${output.error.message}`)
   }
   return nativeLibraryFromReader(output.data)
+}
+
+/** Returns the names a library exports: an ELF library's, or every Mach-O slice's together. */
+export function exportedSymbolNames(library: NativeLibrary): Set<string> {
+  if (library.format === 'elf') return library.exportedSymbols
+  return new Set(library.architectures.flatMap(architecture => [...architecture.exportedSymbols]))
 }
 
 /** Returns the highest glibc version an ELF library needs, such as `2.38`, or null for none. */

@@ -160,7 +160,12 @@ export function inspectedPackageJson(inspected: InspectedPackage): unknown {
 function nativeLibraryJson(headers: NativeLibrary | { problem: string }): unknown {
   if ('problem' in headers) return headers
   if (headers.format === 'elf') {
-    return { ...headers, exportedSymbols: [...headers.exportedSymbols].sort() }
+    return {
+      ...headers,
+      exportedSymbols: [...headers.exportedSymbols].sort(),
+      weakExportedSymbols: [...headers.weakExportedSymbols].sort(),
+      uniqueExportedSymbols: [...headers.uniqueExportedSymbols].sort(),
+    }
   }
   return {
     ...headers,

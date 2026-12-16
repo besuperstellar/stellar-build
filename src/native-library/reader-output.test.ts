@@ -76,6 +76,8 @@ describe('nativeLibraryFromReader on ELF', () => {
       machine: 'x86_64',
       loadAlignments: [16384, 16384],
       exportedSymbols: new Set(['global', 'weak', 'unique', 'protected']),
+      weakExportedSymbols: new Set(['weak']),
+      uniqueExportedSymbols: new Set(['unique']),
       glibcVersionsNeeded: ['GLIBC_2.4', 'GLIBC_2.38'],
     })
   })
