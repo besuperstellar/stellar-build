@@ -44,6 +44,33 @@ jobs:
       - name: The Godot integration test
         run: STELLAR_BUILD_GODOT_TEST=1 node_modules/.bin/vitest run test/godot-integration.test.ts
 
+  # Builds the GDExtension fixture with godot-cpp on this runner and in an ubuntu:24.04 container, loads it in Godot,
+  # and checks each library's exports: without the fixture's --exclude-libs option, the Linux builds leak libstdc++.
+  godot-cpp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/stellar-build
+          key: stellar-build-${{ runner.os }}-${{ hashFiles('pinned-files.json') }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: The godot-cpp integration test
+        run: STELLAR_BUILD_GODOT_CPP_TEST=1 node_modules/.bin/vitest run --reporter=verbose test/godot-cpp-integration.test.ts
+
   # Rebuilds library-reader.wasm in the pinned Rust image, and fails when it differs from the committed module.
   wasm:
     runs-on: ubuntu-24.04

@@ -52,14 +52,9 @@ export async function nativeLibraryFloorCommand(
     }
   }
 
-  const libraries: { path: string; library: NativeLibrary }[] = []
-  const unreadable: string[] = []
-  for (const path of positionals) {
-    const read = await readLibrary(resolve(context.cwd, path))
-    if ('problem' in read) unreadable.push(`${path}: ${read.problem}`)
-    else libraries.push({ path, library: read })
-  }
-  if (unreadable.length > 0) return { problems: unreadable, output: [], usageError: true }
+  const read = await readLibraries(positionals, context.cwd)
+  if ('problems' in read) return { problems: read.problems, output: [], usageError: true }
+  const { libraries } = read
 
   return {
     problems: libraries.flatMap(({ path, library }) => libraryFloorProblems(path, library, floors)),
@@ -68,6 +63,24 @@ export async function nativeLibraryFloorCommand(
     ),
     usageError: false,
   }
+}
+
+/**
+ * Reads each library, its path resolved from `cwd`, or returns one problem per file that isn't one,
+ * naming each path as given.
+ */
+export async function readLibraries(
+  paths: readonly string[],
+  cwd: string,
+): Promise<{ libraries: { path: string; library: NativeLibrary }[] } | { problems: string[] }> {
+  const libraries: { path: string; library: NativeLibrary }[] = []
+  const problems: string[] = []
+  for (const path of paths) {
+    const read = await readLibrary(resolve(cwd, path))
+    if ('problem' in read) problems.push(`${path}: ${read.problem}`)
+    else libraries.push({ path, library: read })
+  }
+  return problems.length > 0 ? { problems } : { libraries }
 }
 
 async function readLibrary(path: string): Promise<NativeLibrary | { problem: string }> {

@@ -11,13 +11,14 @@ import {
   symlink,
   writeFile,
 } from 'node:fs/promises'
-import { homedir, tmpdir } from 'node:os'
+import { availableParallelism, homedir, tmpdir } from 'node:os'
 import { basename, dirname, join, relative } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { CommandContext } from '../src/command.ts'
 import {
   godotExtensionListCommand,
   godotImportCommand,
+  godotLibraryExportsCommand,
   godotRunCommand,
 } from '../src/godot/commands.ts'
 import { godotCppCmakeArguments } from '../src/godot-api/cmake.ts'
@@ -37,7 +38,10 @@ const BUILD_TIMEOUT = 30 * 60 * 1000
 // CMake configure and build.
 const BUILD_ENV = { ...process.env, PYTHONDONTWRITEBYTECODE: '1' }
 
+// Docker on Linux writes into /work as root, so the script gives /work back to the host's user on
+// exit, or the test couldn't remove it.
 const CONTAINER_SCRIPT = `set -eu
+trap 'chown -R "$HOST_OWNER" /work' EXIT
 export DEBIAN_FRONTEND=noninteractive PYTHONDONTWRITEBYTECODE=1
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends build-essential cmake python3 > /dev/null
@@ -49,6 +53,21 @@ cd /work/dump
 "/godot/$GODOT_EXECUTABLE" --headless --path /work/fixture/project --import
 "/godot/$GODOT_EXECUTABLE" --headless --path /work/fixture/project
 `
+
+/**
+ * Checks every library in a built fixture project's bin/ against its .gdextension: each exports the
+ * entry symbol, and no C++ runtime symbol with global binding. On Linux that holds only with the
+ * fixture's --exclude-libs link option.
+ */
+async function expectCleanExports(project: string, projectContext: CommandContext): Promise<void> {
+  const libraries = (await readdir(join(project, 'bin'))).map(name => join('bin', name))
+  expect(libraries.length).toBeGreaterThan(0)
+  const result = await godotLibraryExportsCommand(
+    [...libraries, '--gdextension', 'godot_cpp_fixture.gdextension'],
+    projectContext,
+  )
+  expect(result.problems).toEqual([])
+}
 
 /** Runs `command`, and throws with the end of its output when it exits other than with 0. */
 function runOrThrow(
@@ -144,10 +163,16 @@ describe.runIf(process.env.STELLAR_BUILD_GODOT_CPP_TEST === '1')(
         ['-S', fixture, '-B', build, `-DGODOT_CPP_SOURCE=${godotCppSource}`, ...cmakeArguments],
         { cwd: work, env: BUILD_ENV },
       )
-      await runOrThrow('cmake', ['--build', build, '--parallel'], { cwd: work, env: BUILD_ENV })
+      // Without a count, --parallel runs make -j unbounded: godot-cpp's 2,000 generated files compile at once
+      // and exhaust a CI runner's memory.
+      await runOrThrow('cmake', ['--build', build, '--parallel', String(availableParallelism())], {
+        cwd: work,
+        env: BUILD_ENV,
+      })
       expect(await folderDigest(godotCppSource)).toEqual(before)
 
       const project = join(fixture, 'project')
+      await expectCleanExports(project, context(project))
       const imported = await godotImportCommand(
         ['--version', '4.7.2', '--lock', PACKAGE_LOCK],
         context(project),
@@ -237,6 +262,8 @@ describe.runIf(process.env.STELLAR_BUILD_GODOT_CPP_TEST === '1')(
           'linux/amd64',
           '--env',
           `GODOT_EXECUTABLE=${basename(linuxGodot)}`,
+          '--env',
+          `HOST_OWNER=${process.getuid?.() ?? 0}:${process.getgid?.() ?? 0}`,
           '--volume',
           `${linux}:/work`,
           '--volume',
@@ -255,6 +282,8 @@ describe.runIf(process.env.STELLAR_BUILD_GODOT_CPP_TEST === '1')(
         { cwd: work },
       )
       expect(output.split('\n')).toContain(EXPECTED_LINE)
+      const linuxProject = join(linux, 'fixture/project')
+      await expectCleanExports(linuxProject, context(linuxProject))
     })
 
     it('generates the same bindings on both hosts', async () => {

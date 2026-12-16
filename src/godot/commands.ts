@@ -1,8 +1,14 @@
-import { access } from 'node:fs/promises'
+import { access, readFile } from 'node:fs/promises'
 import { dirname, relative, resolve } from 'node:path'
 import type { CommandContext, CommandResult } from '../command.ts'
 import { parseCommandArgs, usageProblem } from '../command.ts'
 import { describeError } from '../errors.ts'
+import { readLibraries } from '../native-library/commands.ts'
+import {
+  type LibraryExports,
+  libraryExportProblems,
+  libraryExports,
+} from '../native-library/exports.ts'
 import { cacheFolders } from '../pinned-files/cache.ts'
 import { DEFAULT_LOCK, readLock, readLockJson } from '../pinned-files/commands.ts'
 import { fetchPinnedFiles } from '../pinned-files/fetch.ts'
@@ -24,6 +30,7 @@ import {
 } from './export-templates.ts'
 import { EXTENSION_LIST, writeExtensionList } from './extension-list.ts'
 import { findGodot } from './find-godot.ts'
+import { parseGdextension } from './gdextension.ts'
 import { type GodotRun, godotRunProblems, runGodotProcess } from './run.ts'
 
 const DEFAULT_TIMEOUT_SECONDS = 600
@@ -41,6 +48,19 @@ const EXTENSION_LIST_USAGE = `Usage: stellar-build godot extension-list [--proje
 
 Writes ${EXTENSION_LIST}, naming every .gdextension in the folders Godot scans.
   --project <folder>  the Godot project, the current folder by default`
+
+const LIBRARY_EXPORTS_USAGE = `Usage: stellar-build godot library-exports <library>… --gdextension <file>
+                                           [--max-other-exports <n>]
+
+Sorts each library's exports, against the entry_symbol the .gdextension names, into: the entry
+symbol, C++ runtime names with global binding, C++ runtime names with weak or unique binding, and
+every other export. It fails a library that doesn't export the entry symbol, or that exports a C++
+runtime name with global binding: a statically linked runtime leaking, which
+-Wl,--exclude-libs=libstdc++.a:libgcc.a:libgcc_eh.a fixes for libstdc++. A std template
+specialization defined in a .cpp file with default visibility counts as one too; hidden visibility
+fixes it. Weak and unique runtime names are code from the C++ headers, expected in any C++ library.
+  --gdextension <file>      the .gdextension whose entry_symbol Godot looks up
+  --max-other-exports <n>   fails a library with more other exports than n`
 
 const IMPORT_USAGE = `Usage: stellar-build godot import --version <x.y.z> [--lock <file>] [--project <folder>]
                                   [--timeout <seconds>]
@@ -374,4 +394,80 @@ async function runGodotCommand(
       usageError: true,
     }
   }
+}
+
+export async function godotLibraryExportsCommand(
+  args: readonly string[],
+  context: CommandContext,
+): Promise<CommandResult> {
+  const parsed = parseCommandArgs(args, LIBRARY_EXPORTS_USAGE, {
+    gdextension: { type: 'string' },
+    'max-other-exports': { type: 'string' },
+    help: { type: 'boolean' },
+  })
+  if ('result' in parsed) return parsed.result
+  const { values, positionals } = parsed
+  if (values.help === true) {
+    return { problems: [], output: [LIBRARY_EXPORTS_USAGE], usageError: false }
+  }
+  if (positionals.length === 0) {
+    return usageProblem('godot library-exports takes one or more libraries', LIBRARY_EXPORTS_USAGE)
+  }
+  if (values.gdextension === undefined) {
+    return usageProblem('--gdextension names the extension file', LIBRARY_EXPORTS_USAGE)
+  }
+  const maxOther = values['max-other-exports']
+  if (maxOther !== undefined && !/^\d+$/.test(maxOther)) {
+    return usageProblem('--max-other-exports takes a whole number', LIBRARY_EXPORTS_USAGE)
+  }
+
+  const entry = await readEntrySymbol(resolve(context.cwd, values.gdextension), values.gdextension)
+  if ('problems' in entry) return { problems: entry.problems, output: [], usageError: true }
+  const read = await readLibraries(positionals, context.cwd)
+  if ('problems' in read) return { problems: read.problems, output: [], usageError: true }
+
+  const limits = maxOther === undefined ? {} : { maxOtherExports: Number(maxOther) }
+  const measured = read.libraries.flatMap(({ path, library }) =>
+    libraryExports(library, entry.entrySymbol).map(exports => ({ path, exports })),
+  )
+  return {
+    problems: measured.flatMap(({ path, exports }) => libraryExportProblems(path, exports, limits)),
+    output: measured.map(({ path, exports }) => libraryExportsLine(path, exports)),
+    usageError: false,
+  }
+}
+
+async function readEntrySymbol(
+  path: string,
+  shownPath: string,
+): Promise<{ entrySymbol: string } | { problems: string[] }> {
+  let text: string
+  try {
+    text = await readFile(path, 'utf8')
+  } catch (error) {
+    return { problems: [`${shownPath}: ${describeError(error)}`] }
+  }
+  const gdextension = parseGdextension(text)
+  if ('problems' in gdextension) {
+    return { problems: gdextension.problems.map(problem => `${shownPath}: ${problem}`) }
+  }
+  if (gdextension.entrySymbol === null) return { problems: [`${shownPath} names no entry_symbol`] }
+  return { entrySymbol: gdextension.entrySymbol }
+}
+
+/**
+ * Returns one part of a library's exports as a line, such as `bin/libexample.so: 67 exports: the
+ * entry symbol, 66 C++ runtime (weak or unique), 0 other`.
+ */
+export function libraryExportsLine(path: string, exports: LibraryExports): string {
+  const where = exports.part === 'elf' ? path : `${path} (${exports.part})`
+  const parts = [
+    exports.entrySymbolExported ? 'the entry symbol' : 'no entry symbol',
+    ...(exports.globalCxxRuntime.length > 0
+      ? [`${exports.globalCxxRuntime.length} C++ runtime (global)`]
+      : []),
+    `${exports.weakOrUniqueCxxRuntime} C++ runtime (weak or unique)`,
+    `${exports.other} other`,
+  ]
+  return `${where}: ${exports.total} exports: ${parts.join(', ')}`
 }

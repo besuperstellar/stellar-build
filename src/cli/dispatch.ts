@@ -12,6 +12,7 @@ import {
   exportTemplatesLockCommand,
   godotExtensionListCommand,
   godotImportCommand,
+  godotLibraryExportsCommand,
   godotRunCommand,
   godotVersionCommand,
 } from '../godot/commands.ts'
@@ -55,6 +56,11 @@ export const COMMANDS: readonly CommandEntry[] = [
     words: ['godot', 'api'],
     handler: godotApiCommand,
     summary: "print the folder of the pinned editor's API dump",
+  },
+  {
+    words: ['godot', 'library-exports'],
+    handler: godotLibraryExportsCommand,
+    summary: "check a GDExtension library's exports against its entry symbol",
   },
   {
     words: ['godot', 'export-templates', 'lock'],

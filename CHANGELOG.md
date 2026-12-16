@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+This is a minor version: `InspectedPackage`'s native library headers changed, as `docs/publishing.md` requires
+before 1.0.
+
+- `stellar-build godot library-exports <library>… --gdextension <file> [--max-other-exports <n>]` sorts each
+  library's exports against the `.gdextension`'s `entry_symbol`: the entry symbol, C++ runtime names with global
+  binding, C++ runtime names with weak or unique binding, and other exports. It fails a library that lacks the entry
+  symbol, leaks the C++ runtime (global binding), or exceeds the ceiling on other exports.
+- `ElfLibrary` gains `weakExportedSymbols` and `uniqueExportedSymbols`, which `android inspect --json` prints as
+  arrays.
+- `exportedSymbolNames`, `isCxxRuntimeName`, `libraryExports` and `libraryExportProblems` in
+  `@besuperstellar/stellar-build/native-library`.
+- The godot-cpp guide in `docs/godot-api.md` links Linux extensions with
+  `-Wl,--exclude-libs=libstdc++.a:libgcc.a:libgcc_eh.a`: godot-cpp `10.0.0-stable` leaks libstdc++ into their
+  exports, which godot-cpp #2066 fixes after that release.
 - `readNativeLibrary` reads headers with the object crate, compiled to WebAssembly and bundled in the package as
   `dist/native-library/library-reader.wasm`, with the licenses of the crates it holds beside it. stellar-build's own
   ELF and Mach-O parser is gone. npm dependencies are unchanged.

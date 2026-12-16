@@ -25,3 +25,8 @@ set_target_properties(godot_cpp_fixture PROPERTIES
     PREFIX "lib"
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/project/bin"
 )
+# godot-cpp links libstdc++ and libgcc statically on Linux. Until godot-cpp #2066, which is in no release yet,
+# nothing kept their symbols out of the library's exports, so the extension leaves them out itself.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_link_options(godot_cpp_fixture PRIVATE -Wl,--exclude-libs=libstdc++.a:libgcc.a:libgcc_eh.a)
+endif()

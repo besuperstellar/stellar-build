@@ -19,7 +19,10 @@ export type LibraryExports = {
   other: number
 }
 
-/** A ceiling on a library's exports. `other` only: the runtime counts move with the compiler. */
+/**
+ * A ceiling on a library's exports, on `other` only: the runtime counts depend on how the compiler
+ * instantiates the standard library, which a repository doesn't choose.
+ */
 export type LibraryExportLimits = { maxOtherExports?: number }
 
 const CXX_RUNTIME_NAME = new RegExp(

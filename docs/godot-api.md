@@ -113,6 +113,8 @@ This writes:
 }
 ```
 
+On Linux, `10.0.0-stable` leaks the C++ runtime into the extension's exports. godot-cpp links libstdc++ and libgcc statically there (`GODOTCPP_USE_STATIC_CPP`, on by default) and, before godot-cpp [#2066](https://github.com/godotengine/godot-cpp/pull/2066), nothing kept their symbols out of the library's dynamic symbol table: a small extension exports about 4,000 symbols where Godot looks up one. #2066 is in no release yet, so link the extension with `-Wl,--exclude-libs=libstdc++.a:libgcc.a:libgcc_eh.a` (shown below), and check the result with `stellar-build godot library-exports` ([docs/godot.md](godot.md#checking-a-librarys-exports)).
+
 Every repository pinning the same commit shares one unpacked copy in the cache. Because GitHub generates commit archives on demand, if GitHub ever changes the generated zip bytes, `stellar-build fetch` fails with a hash mismatch instead of silently accepting different bytes. Verify the URL still points to the same commit and re-run `stellar-build lock` to update the entry.
 
 ### CMake and Makefile setup
@@ -126,6 +128,10 @@ if(NOT GODOT_CPP_SOURCE OR NOT GODOTCPP_CUSTOM_API_FILE OR NOT GODOTCPP_GDEXTENS
 endif()
 add_subdirectory("${GODOT_CPP_SOURCE}" godot-cpp)
 target_link_libraries(example PRIVATE godot-cpp)
+# Keeps the statically linked libstdc++ out of the exports, until a godot-cpp release holds #2066.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_link_options(example PRIVATE -Wl,--exclude-libs=libstdc++.a:libgcc.a:libgcc_eh.a)
+endif()
 ```
 
 In a `Makefile`, fetch `godot-cpp`, run `godot api` as its own command, and pass the flags into CMake:
@@ -140,6 +146,7 @@ build:
 	cmake -S . -B build/cmake -DGODOT_CPP_SOURCE="$$($(STELLAR_BUILD) pinned-path godot-cpp-10.0.0-stable)" \
 	  $$($(STELLAR_BUILD) godot api --cmake-arguments)
 	cmake --build build/cmake
+	$(STELLAR_BUILD) godot library-exports build/bin/libexample.so --gdextension example.gdextension
 ```
 
 Running `$(STELLAR_BUILD) godot api` on its own line before `cmake` ensures that a failed dump stops `make` immediately, since the shell ignores the exit code of a command substitution passed as an argument. The subsequent `godot api --cmake-arguments` call reuses the cached folder.
@@ -148,9 +155,10 @@ Running `$(STELLAR_BUILD) godot api` on its own line before `cmake` ensures that
 
 - **Absolute paths only.** `godot api` prints absolute paths, and `godotCppCmakeArguments` rejects relative ones. CMake resolves relative values for these flags against its current working directory, which may differ from the directory where the flags were computed.
 - **Keep `PYTHONDONTWRITEBYTECODE=1` set for both configure and build.** `godot-cpp`'s CMake runs Python with `godot-cpp`'s source directory as its working directory during both configure and build. Without `PYTHONDONTWRITEBYTECODE=1`, Python writes `__pycache__/` into the shared cached source folder. Setting `ENV{PYTHONDONTWRITEBYTECODE}` inside `CMakeLists.txt` affects only the configure step, so export it in the `Makefile` or calling environment instead. (`godot-cpp` writes `gen/` and object files into the build directory, not the source directory.)
+- **Linux exports.** Link with `-Wl,--exclude-libs=libstdc++.a:libgcc.a:libgcc_eh.a` while the pin predates godot-cpp #2066 (see [Pinning `godot-cpp`'s source](#pinning-godot-cpps-source)). The fixture's `CMakeLists.txt` does, and the integration test fails without it.
 - **Container builds.** Mount both the `godot-cpp` folder and the API folder read-only inside the container, and pass container paths with `godotCppCmakeArguments('/godot-api')`. A Linux container running on macOS can reuse the API folder dumped by the macOS editor because both editors produce identical dumps.
 
-`test/fixtures/godot-cpp-extension/` demonstrates this setup. Running `STELLAR_BUILD_GODOT_CPP_TEST=1` executes `test/godot-cpp-integration.test.ts`, which builds the fixture on macOS and inside an `ubuntu:24.04` container with only `build-essential`, `cmake`, and `python3`, then loads the resulting extension in Godot 4.7.2. Both hosts generate the same 2,135 files in `gen/`, and the cached `godot-cpp` directory remains unmodified.
+`test/fixtures/godot-cpp-extension/` demonstrates this setup. Running `STELLAR_BUILD_GODOT_CPP_TEST=1` executes `test/godot-cpp-integration.test.ts`, which builds the fixture on macOS and inside an `ubuntu:24.04` container with only `build-essential`, `cmake`, and `python3`, checks each library's exports with `godot library-exports`, then loads the resulting extension in Godot 4.7.2. CI runs it on Ubuntu. Both hosts generate the same 2,135 files in `gen/`, and the cached `godot-cpp` directory remains unmodified.
 
 ## Why host Python is used
 

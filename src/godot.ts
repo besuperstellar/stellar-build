@@ -3,8 +3,10 @@ export {
   exportTemplatesLockCommand,
   godotExtensionListCommand,
   godotImportCommand,
+  godotLibraryExportsCommand,
   godotRunCommand,
   godotVersionCommand,
+  libraryExportsLine,
 } from './godot/commands.ts'
 export {
   copyTemplates,

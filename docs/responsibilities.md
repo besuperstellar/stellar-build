@@ -31,6 +31,8 @@ Each repository keeps its own policy as small TypeScript scripts that import `@b
 - **An addon repository** keeps its manifest's rules and a scan of its history for files it must never publish.
 - **A scripting addon** keeps the fingerprint and declaration rules of its APK check.
 
+Which exports a GDExtension library may keep beyond its entry symbol, and the ceiling passed to `godot library-exports --max-other-exports`, stay with each repository too: stellar-build fails only what no library needs, a missing entry symbol and a leaked C++ runtime.
+
 Which architectures a release must ship and which native libraries it must hold also stay with each repository; `native-library floor` checks only that each library loads on the oldest macOS or glibc the repository names.
 
 Checks that read other files in the repository are TypeScript functions on `InspectedPackage`, not fields of the expectation file, so the expectation file never grows into a rule language (see [docs/android.md](android.md)).

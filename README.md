@@ -116,6 +116,9 @@ stellar-build godot export-templates install --version 4.7.2-stable
 
 # Install only the templates one CI job needs
 stellar-build godot export-templates install --version 4.7.2-stable --only android_release.apk
+
+# Fail a GDExtension library that leaks the C++ runtime or lacks its entry symbol
+stellar-build godot library-exports build/bin/libexample.so --gdextension example.gdextension
 ```
 
 ### Godot's API
@@ -182,7 +185,7 @@ Repository-specific checks and build scripts can import the same TypeScript modu
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `@besuperstellar/stellar-build/archives`       | Random-access zip reading, reproducible zip writing, and unpacking `.tar.gz` and `.zip`                           |
 | `@besuperstellar/stellar-build/pinned-files`   | Lock file schema, fetching, SHA-256 verification, shared cache, and local build markers                           |
-| `@besuperstellar/stellar-build/native-library` | ELF and Mach-O header inspection, version comparison, and macOS and glibc floor checks                            |
+| `@besuperstellar/stellar-build/native-library` | ELF and Mach-O header inspection, export categories, version comparison, and macOS and glibc floor checks         |
 | `@besuperstellar/stellar-build/godot`          | Godot-visible folder scanning, `.gdextension` parsing, editor discovery, headless execution, and export templates |
 | `@besuperstellar/stellar-build/godot-api`      | API dump generation from the pinned editor, Zod schemas, and `godot-cpp` CMake arguments                          |
 | `@besuperstellar/stellar-build/android`        | Pinned JDK/SDK setup, toolchain paths, Godot Android export settings, and APK/AAR inspection                      |

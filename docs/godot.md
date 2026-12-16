@@ -1,6 +1,6 @@
 # Godot
 
-`@besuperstellar/stellar-build/godot` locates a pinned Godot editor, runs headless imports and tests, manages `.godot/extension_list.cfg`, parses `.gdextension` files, and installs pinned export templates.
+`@besuperstellar/stellar-build/godot` locates a pinned Godot editor, runs headless imports and tests, manages `.godot/extension_list.cfg`, parses `.gdextension` files, installs pinned export templates, and checks a GDExtension library's exports against its entry symbol.
 
 ## Finding Godot
 
@@ -84,6 +84,46 @@ Each template is fetched on its own by range, so a CI job that installs only its
 ## Exporting for Android
 
 Godot's Android export reads the JDK, Android SDK, and debug keystore paths from its editor settings. `@besuperstellar/stellar-build/android` provides `godotHomeLayout`, `androidEditorSettings`, and `godotToolEnvironment` to run exports with an isolated Godot home directory. See [docs/android.md](android.md).
+
+## Checking a library's exports
+
+Godot loads a GDExtension library and looks up one symbol in it: the `entry_symbol` its `.gdextension` names. Everything else the library exports is surface nobody asked for, and nothing else checks it, so a dependency bump that widens it passes every test.
+
+```sh
+# Sort each library's exports against the .gdextension's entry_symbol, and fail a leak
+stellar-build godot library-exports build/bin/libexample.so build/bin/libexample.dylib --gdextension example.gdextension
+
+# Also fail a library with more than 150 other exports
+stellar-build godot library-exports build/bin/libexample.so --gdextension example.gdextension --max-other-exports 150
+```
+
+Each library, or each slice of a universal Mach-O library, gets one line, and its exports fall into four categories that add up to the total:
+
+```
+build/bin/libexample.so: 4255 exports: the entry symbol, 829 C++ runtime (global), 3425 C++ runtime (weak or unique), 0 other
+```
+
+- **The entry symbol.** A library that doesn't export it fails: Godot can't load it.
+- **C++ runtime, global.** Names from the C++ standard library or its ABI (`std::…`, `__gnu_cxx::…`, `__cxxabiv1::…`, `__cxa_*`, `_Unwind_*`, operator new and delete) with `STB_GLOBAL` binding. Any of these fails the library: the C++ runtime was linked statically, and its symbols leak.
+- **C++ runtime, weak or unique.** The same names with `STB_WEAK` or `STB_GNU_UNIQUE` binding. libstdc++'s headers give namespace `std` default visibility, so `-fvisibility=hidden` can't hide template code compiled from them, and every C++ library built against them exports some. On macOS, where libc++ is linked dynamically, every runtime name counts here.
+- **Other.** Everything else: the library's own surface and its dependencies'. `--max-other-exports` puts a ceiling on it.
+
+Binding is what separates a leak from ordinary header code. The GDExtension fixture in `test/fixtures/godot-cpp-extension/`, built with hidden visibility in `ubuntu:24.04` with g++ 13.3:
+
+| Linux build                                                                | Total | Runtime, global | Runtime, weak or unique | Other |
+| -------------------------------------------------------------------------- | ----: | --------------: | ----------------------: | ----: |
+| godot-cpp `10.0.0-stable`                                                  | 4,255 |             829 |                   3,425 |     0 |
+| `10.0.0-stable` with `-Wl,--exclude-libs=libstdc++.a:libgcc.a:libgcc_eh.a` |    67 |               0 |                      66 |     0 |
+| godot-cpp `2bb1acf6`, which holds #2066                                    |    67 |               0 |                      66 |     0 |
+
+godot-cpp links libstdc++ statically on Linux, and before godot-cpp #2066 nothing kept its symbols out of the library's exports. Until a release holds the fix, link the extension with `-Wl,--exclude-libs=libstdc++.a:libgcc.a:libgcc_eh.a` ([docs/godot-api.md](godot-api.md#pinning-godot-cpps-source)). On macOS, both pins export the entry symbol alone.
+
+The ceiling counts `other` only. The weak and unique runtime count is how the compiler instantiated the standard library's templates, which a repository doesn't choose, and it should move with the compiler; `other` is what the repository and its dependencies export. Which exports a library may keep beyond the entry symbol, and the ceiling, are each repository's choice.
+
+- **A false positive.** A specialization of a `std` template, such as `std::hash<Example>::operator()`, defined in a `.cpp` file with default visibility, is a global name in `std`, so it fails as a leak. Hidden visibility, or defining it inline in a header, fixes it.
+- **What exports cost under Godot.** Godot 4.7.2 opens extensions with `RTLD_NOW | RTLD_DEEPBIND` (`drivers/unix/os_unix.cpp`), so one extension's exports can't satisfy another's lookups. Exports still cost size and load time, and glibc binds unique symbols once for the whole process whatever the flags. A host without `RTLD_DEEPBIND`, such as an ASan build of Godot or a test harness, gets none of that protection.
+
+From TypeScript, `libraryExports(library, entrySymbol)` and `libraryExportProblems(path, exports, limits)` in `@besuperstellar/stellar-build/native-library` give the same result ([docs/native-library.md](native-library.md)).
 
 ## Programmatic helpers
 
