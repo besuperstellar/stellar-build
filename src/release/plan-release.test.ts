@@ -79,4 +79,17 @@ describe('planRelease', () => {
       "example.gdextension names res://other/libdependency.so, which isn't under addons/example/",
     ])
   })
+
+  it('rejects Git LFS pointer files in any release tree', () => {
+    const lfsTree: ReleaseTree = {
+      root: '/a',
+      files: new Map([
+        ['models/model.onnx', { sha256: 'a'.repeat(64), executable: false, isLfsPointer: true }],
+      ]),
+    }
+    expect(planRelease([lfsTree], 'addons/example', null)).toEqual({
+      inputs: [],
+      problems: ["models/model.onnx is a Git LFS pointer, not the file's bytes"],
+    })
+  })
 })

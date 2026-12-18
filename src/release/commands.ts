@@ -6,7 +6,7 @@ import { parseCommandArgs, usageProblem } from '../command.ts'
 import { describeError, isErrorCode } from '../errors.ts'
 import { parseGdextension } from '../godot/gdextension.ts'
 import { NORMALIZED_RELATIVE_PATH } from '../pinned-files/lock.ts'
-import { sha256File } from '../sha256-file.ts'
+import { inspectFileHashAndLfs } from '../sha256-file.ts'
 import { planRelease, type ReleaseGdextension, type ReleaseTree } from './plan-release.ts'
 
 export const SUMS_FILE = 'SHA256SUMS'
@@ -92,7 +92,7 @@ export async function releaseZipCommand(
   }
 }
 
-/** Reads a tree's regular files, each with its SHA-256 and whether it is executable. */
+/** Reads a tree's regular files with each file's SHA-256, execute bit, and Git LFS pointer flag. */
 export async function readReleaseTree(
   root: string,
 ): Promise<{ tree: ReleaseTree } | { problems: string[] }> {
@@ -102,7 +102,7 @@ export async function readReleaseTree(
     if (isErrorCode(error, 'ENOENT')) return { problems: [`${root} doesn't exist`] }
     return { problems: [`${root}: ${describeError(error)}`] }
   }
-  const files = new Map<string, { sha256: string; executable: boolean }>()
+  const files = new Map<string, { sha256: string; executable: boolean; isLfsPointer: boolean }>()
   const problems: string[] = []
   for (const entry of await readdir(root, { recursive: true, withFileTypes: true })) {
     const absolute = join(entry.parentPath, entry.name)
@@ -111,7 +111,12 @@ export async function readReleaseTree(
       problems.push(`${absolute} is a symlink, which a release zip doesn't hold`)
     } else if (entry.isFile()) {
       const mode = (await stat(absolute)).mode
-      files.set(path, { sha256: await sha256File(absolute), executable: (mode & 0o111) !== 0 })
+      const inspected = await inspectFileHashAndLfs(absolute)
+      files.set(path, {
+        sha256: inspected.sha256,
+        executable: (mode & 0o111) !== 0,
+        isLfsPointer: inspected.isLfsPointer,
+      })
     }
   }
   return problems.length > 0 ? { problems } : { tree: { root, files } }

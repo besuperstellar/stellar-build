@@ -1,13 +1,18 @@
 # AGENTS.md
 
-`@besuperstellar/stellar-build` fetches pinned files reproducibly, runs Godot headless, sets up and inspects
-Android builds, and packages and publishes releases, for any Godot repository. Its command is `stellar-build`.
+`@besuperstellar/stellar-build` fetches pinned files reproducibly, syncs Godot addons and content-addressed
+assets, runs Godot headless, sets up and inspects Android builds, and packages and publishes releases, for any
+Godot repository. Its command is `stellar-build`.
 
 ## Layout
 
 ```
 src/
+  addons.ts, addons/                  godotAddon package resolution, copy-on-write sync, project.godot and
+                                      tsconfig.addons.json updates, local linking, addon validation and packing
   archives.ts, archives/              zip reading and writing, HTTP range reads, unpacking .tar.gz and .zip
+  assets.ts, assets/                  assets.lock.json manifests, S3 and HTTPS content-addressed storage,
+                                      shared-cache vivification, push, pull and check commands
   pinned-files.ts, pinned-files/      the lock (pinned-files.json), fetch, the shared cache, lock entries, local builds
   native-library.ts, native-library/  ELF and Mach-O headers read by library-reader.wasm, macOS and glibc floors,
                                       the native-library floor command

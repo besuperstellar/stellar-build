@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://unpkg.com/@besuperstellar/stellar-build@0.3.0/schemas/godot-addon.schema.json",
+  "type": "object",
+  "properties": {
+    "folder": {
+      "type": "string",
+      "pattern": "^addons\\/[a-z0-9-]+(?:\\/[a-z0-9-]+)*$"
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "gdextension": {
+      "type": "string",
+      "minLength": 1
+    },
+    "editorPlugins": {
+      "readOnly": true,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "starts_with",
+        "pattern": "^res:\\/\\/addons\\/.*"
+      }
+    },
+    "evaluateAtStart": {
+      "readOnly": true,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "starts_with",
+        "pattern": "^res:\\/\\/addons\\/.*"
+      }
+    },
+    "exclude": {
+      "readOnly": true,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "imports": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "minLength": 1
+      },
+      "additionalProperties": {
+        "type": "string",
+        "format": "starts_with",
+        "pattern": "^res:\\/\\/addons\\/.*"
+      }
+    },
+    "types": {
+      "type": "object",
+      "properties": {
+        "godot": {
+          "type": "string",
+          "minLength": 1
+        },
+        "godotEditor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "godotWorker": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "folder",
+    "source"
+  ],
+  "additionalProperties": false,
+  "title": "godotAddon",
+  "description": "Godot addon declaration in package.json, synced by stellar-build addons sync."
+}
