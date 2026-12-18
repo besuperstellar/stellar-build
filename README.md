@@ -1,12 +1,12 @@
 # stellar-build
 
-`@besuperstellar/stellar-build` is a CLI (`stellar-build`) and TypeScript library for Godot repositories. It downloads SHA-256-pinned tools and assets through a shared cache, runs Godot headless, derives GDExtension API files from the pinned editor, sets up and inspects Android builds, and packages and publishes releases without coupling to any specific repository, AWS account, or plugin.
+`@besuperstellar/stellar-build` is a CLI (`stellar-build`) and TypeScript library for Godot repositories. It downloads SHA-256-pinned tools and assets through a shared cache, syncs npm-packaged Godot addons and content-addressed binary assets (`assets.lock.json`), runs Godot headless, derives GDExtension API files from the pinned editor, sets up and inspects Android builds, and packages and publishes releases without coupling to any specific repository, AWS account, or plugin.
 
 ## Requirements and installation
 
 - **Node.js 24 or later.** The only runtime dependency is `zod`.
 - **Supported hosts:** `macos-arm64`, `macos-x86_64`, and `linux-x86_64`. Hosts outside this list still fetch entries without a `hosts` restriction.
-- **Optional external tools:** `aws` for `publish`, `aapt2` from Android SDK build-tools for `android inspect` on APKs, and `GH_TOKEN`, `GITHUB_TOKEN`, or `gh` for private GitHub release assets.
+- **Optional external tools:** `aws` for `publish` and `s3://` `assets` stores, `aapt2` from Android SDK build-tools for `android inspect` on APKs, and `GH_TOKEN`, `GITHUB_TOKEN`, or `gh` for private GitHub release assets.
 
 ```sh
 # With pnpm
@@ -91,6 +91,31 @@ stellar-build mark-local addons/example/bin/libexample.so
 
 # Print the resolved path of a fetched entry
 stellar-build pinned-path --executable godot-4.7.2-macos
+```
+
+### Godot addons and content-addressed assets
+
+Sync `godotAddon` npm packages into `addons/` with copy-on-write staging, update `project.godot` and `.stellar-build/tsconfig.addons.json`, link local checkouts, pack clean addon tarballs, and manage binary art and 3D models via `assets.lock.json`. Full guides: [docs/addons.md](docs/addons.md) and [docs/assets.md](docs/assets.md).
+
+```sh
+# Sync transitive godotAddon packages, vivify assets.lock.json binaries, and update project.godot
+stellar-build addons sync
+
+# Verify in CI that addons and locked assets match with no active local links
+stellar-build addons sync --check
+
+# Validate or pack a publishable addon package
+stellar-build addons pack --check
+stellar-build addons pack --pack-destination dist-pack
+
+# Link and unlink local checkouts or workspaces for live editing
+stellar-build addons link ../example-addon
+stellar-build addons unlink --all
+
+# Upload new binary assets to S3 CAS, pull locked assets, or check CAS completeness in CI
+stellar-build assets push
+stellar-build assets pull
+stellar-build assets check
 ```
 
 ### Godot
@@ -183,7 +208,9 @@ Repository-specific checks and build scripts can import the same TypeScript modu
 
 | Entry point                                    | Purpose                                                                                                           |
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `@besuperstellar/stellar-build/addons`         | `godotAddon` resolution, copy-on-write addon sync, `project.godot` and `tsconfig.addons.json` updates, and pack   |
 | `@besuperstellar/stellar-build/archives`       | Random-access zip reading, reproducible zip writing, and unpacking `.tar.gz` and `.zip`                           |
+| `@besuperstellar/stellar-build/assets`         | Per-file SHA-256 `assets.lock.json` vivification, S3/HTTPS CAS push, pull, and CI checks                          |
 | `@besuperstellar/stellar-build/pinned-files`   | Lock file schema, fetching, SHA-256 verification, shared cache, and local build markers                           |
 | `@besuperstellar/stellar-build/native-library` | ELF and Mach-O header inspection, export categories, version comparison, and macOS and glibc floor checks         |
 | `@besuperstellar/stellar-build/godot`          | Godot-visible folder scanning, `.gdextension` parsing, editor discovery, headless execution, and export templates |
@@ -208,6 +235,8 @@ Generated JSON schemas ship with the package for editor validation and autocompl
 
 - `@besuperstellar/stellar-build/schemas/pinned-files.schema.json`
 - `@besuperstellar/stellar-build/schemas/inspection-expectation.schema.json`
+- `@besuperstellar/stellar-build/schemas/godot-addon.schema.json`
+- `@besuperstellar/stellar-build/schemas/assets-lock.schema.json`
 
 Reference them from `pinned-files.json` or an Android expectation file via `$schema`:
 
@@ -221,6 +250,8 @@ Reference them from `pinned-files.json` or an Android expectation file via `$sch
 
 | Document                                             | Covers                                                                              |
 | ---------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [docs/addons.md](docs/addons.md)                     | `godotAddon` manifests, transitive sync, `addons link`, and `addons pack`           |
+| [docs/assets.md](docs/assets.md)                     | `assets.lock.json`, S3/HTTPS content-addressed storage, and `jj` revision safety    |
 | [docs/pinned-files.md](docs/pinned-files.md)         | Lock format, cache layout, groups, and local build markers                          |
 | [docs/godot.md](docs/godot.md)                       | Editor resolution, headless execution, `.gdextension` parsing, and export templates |
 | [docs/godot-api.md](docs/godot-api.md)               | Cached API dumps, strict Zod schemas, and `godot-cpp` CMake integration             |

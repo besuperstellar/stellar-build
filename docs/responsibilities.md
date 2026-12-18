@@ -1,6 +1,6 @@
 # Responsibilities
 
-`@besuperstellar/stellar-build` fetches pinned files reproducibly, runs Godot headless, sets up and inspects Android builds, and packages and publishes releases for any Godot repository.
+`@besuperstellar/stellar-build` fetches pinned files reproducibly, syncs npm-packaged Godot addons and content-addressed binary assets, runs Godot headless, sets up and inspects Android builds, and packages and publishes releases for any Godot repository.
 
 ## Package layers
 
@@ -9,10 +9,12 @@ The package is organized into three layers. Each layer depends only on layers ab
 1. **Formats** (no knowledge of Godot, Android, or any repository)
    - `@besuperstellar/stellar-build/archives`: zip reading and writing, HTTP range reads, unpacking `.tar.gz` and `.zip`.
    - `@besuperstellar/stellar-build/native-library`: ELF and Mach-O headers, read by the object crate compiled to WebAssembly, with stellar-build's rules on what they mean; version comparison; and macOS and glibc floor checks.
-2. **Pinned files** (no knowledge of Godot or Android)
+2. **Pinned files and content-addressed assets** (no knowledge of Android)
    - `@besuperstellar/stellar-build/pinned-files`: lock format, SHA-256 verification, shared cache, repository installation, and local build tracking. Writes only inside the repository and the shared cache.
+   - `@besuperstellar/stellar-build/assets`: per-file SHA-256 `assets.lock.json` manifests, S3 and HTTPS content-addressed storage (`<store>/<ab>/<sha256>`), shared cache materialization via `COPYFILE_FICLONE`, `.import` `source_file` checks, and local edit preservation across `jj` revisions.
 3. **Adapters** (built on the layers above)
    - `@besuperstellar/stellar-build/godot`: Godot-visible folders, `.gdextension` files, editor discovery, headless execution, and export templates.
+   - `@besuperstellar/stellar-build/addons`: `package.json` `godotAddon` discovery across transitive `node_modules` graphs, copy-on-write staging into `addons/`, `project.godot` and `.stellar-build/tsconfig.addons.json` generation, local symlink overrides (`addons link`), and addon validation and packing (`addons pack`).
    - `@besuperstellar/stellar-build/godot-api`: GDExtension API dumps derived from the pinned editor via `@besuperstellar/stellar-build/godot`, strict Zod schemas, and `godot-cpp` CMake flags.
    - `@besuperstellar/stellar-build/android`: pinned JDK and SDK setup, toolchain discovery, isolated Godot Android export settings and debug keystore, and APK/AAR inspection.
    - `@besuperstellar/stellar-build/release`, `@besuperstellar/stellar-build/publish`, and `@besuperstellar/stellar-build/web-export`: release packaging, S3 publishing, and local web export serving.

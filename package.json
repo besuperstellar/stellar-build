@@ -1,7 +1,7 @@
 {
   "name": "@besuperstellar/stellar-build",
-  "version": "0.2.1",
-  "description": "Fetches pinned files, runs Godot headless, sets up and inspects Android builds, and packages and publishes releases for Godot repositories.",
+  "version": "0.3.0",
+  "description": "Fetches pinned files, syncs Godot addons and content-addressed assets, runs Godot headless, sets up and inspects Android builds, and packages and publishes releases for Godot repositories.",
   "license": "MIT",
   "type": "module",
   "repository": {
@@ -16,9 +16,17 @@
     "stellar-build": "dist/cli.js"
   },
   "exports": {
+    "./addons": {
+      "types": "./dist/addons.d.ts",
+      "default": "./dist/addons.js"
+    },
     "./archives": {
       "types": "./dist/archives.d.ts",
       "default": "./dist/archives.js"
+    },
+    "./assets": {
+      "types": "./dist/assets.d.ts",
+      "default": "./dist/assets.js"
     },
     "./pinned-files": {
       "types": "./dist/pinned-files.d.ts",

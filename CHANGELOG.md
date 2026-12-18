@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.3.0
+
+This is a minor version: it adds the `addons` and `assets` modules, subcommands, and published JSON Schemas.
+
+- `stellar-build addons sync [--check]` walks transitive `godotAddon` manifests across `node_modules/` (including
+  pnpm's non-hoisted `.pnpm/` layout without `require.resolve`), stages changed addons atomically with
+  `COPYFILE_FICLONE`, preserves authored addon folders, materializes transitive and root `assets.lock.json`
+  binaries, writes `.stellar-build/tsconfig.addons.json` and `node_modules/.gdignore`, refreshes
+  `.godot/extension_list.cfg`, and updates `[editor_plugins]` and `[typescript]` in `project.godot`.
+- `stellar-build addons pack [--package <folder>] [--check | --stage <folder> | --pack-destination <folder>]`
+  validates `godotAddon`, `.gdextension` binary completeness, Git LFS pointer absence, `.import` `source_file`
+  coverage, and `imports`, `editorPlugins`, and `types` targets, and stages or writes reproducible `.tgz` archives
+  stripped of `*.test.ts`, `*.config.ts`, `__fixtures__/`, excluded patterns, and binary files locked in
+  `assets.lock.json`.
+- `stellar-build addons link <checkout-or-folder> [<target>]` and `stellar-build addons unlink (<folder> | --all)`
+  manage local symlink overrides in `.stellar-build/addons-links.json` for single addon packages and
+  multi-package workspaces.
+- `stellar-build assets push`, `stellar-build assets pull`, and `stellar-build assets check` upload, materialize,
+  and verify per-file SHA-256 binary assets in `s3://` or `https://` content-addressed stores (`<store>/<ab>/<sha256>`)
+  through the shared `~/.cache/stellar-build/files/<sha256>` cache while preserving unsaved local edits in
+  authored folders across `jj` revision switches.
+- `@besuperstellar/stellar-build/addons` and `@besuperstellar/stellar-build/assets` programmatic entry points, plus
+  `missingGdextensionFilesFromTree` and `gitLfsPointerPathsFromTree` shared with `release zip`.
+- Published JSON Schemas `schemas/godot-addon.schema.json` and `schemas/assets-lock.schema.json`, and `$id` URLs
+  naming 0.3.0.
+
 ## 0.2.1
 
 - The library reader's WebAssembly is inside the package's JavaScript, as base64, so a bundle of code that reads

@@ -2,7 +2,9 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Ajv2020 } from 'ajv/dist/2020.js'
 import { describe, expect, it } from 'vitest'
+import { GodotAddonSchema } from './addons/manifest.ts'
 import { ExpectationSchema } from './android/expectation.ts'
+import { AssetsLockSchema } from './assets/manifest.ts'
 import { LockFileSchema } from './pinned-files/lock.ts'
 import { generateSchemaFiles, PackageJsonSchema } from './schemas.ts'
 
@@ -70,6 +72,112 @@ describe('the published JSON Schemas', () => {
       const alone = { [key]: value }
       expect(validate(alone)).toBe(ExpectationSchema.safeParse(alone).success)
       expect(validate(alone)).toBe(false)
+    }
+  })
+
+  it('agrees with Zod on valid and invalid godotAddon manifests', async () => {
+    const schema = await readJson(join(root, 'schemas/godot-addon.schema.json'))
+    const validate = new Ajv2020({ strict: true, validateFormats: false }).compile(
+      typeof schema === 'object' && schema !== null ? schema : {},
+    )
+    const cases: { value: unknown; expected: boolean }[] = [
+      {
+        value: {
+          folder: 'addons/example-kit',
+          source: 'addon',
+          gdextension: 'example.gdextension',
+          editorPlugins: ['res://addons/example-kit/plugin.cfg'],
+          evaluateAtStart: ['res://addons/example-kit/'],
+          exclude: ['**/*.test.ts'],
+          imports: { '@example/kit': 'res://addons/example-kit/index.ts' },
+          types: {
+            godot: 'types/godot.d.ts',
+            godotEditor: 'types/godot-editor.d.ts',
+            godotWorker: 'types/godot-worker.d.ts',
+          },
+        },
+        expected: true,
+      },
+      {
+        value: { folder: 'addons/example-core/vendor', source: 'godot' },
+        expected: true,
+      },
+      {
+        value: { folder: 'addons/snake_case', source: 'addon' },
+        expected: false,
+      },
+      {
+        value: {
+          folder: 'addons/example',
+          source: 'addon',
+          imports: { '@example/bad': 'res://src/outside.ts' },
+        },
+        expected: false,
+      },
+      {
+        value: { folder: 'addons/example', source: 'addon', extraField: true },
+        expected: false,
+      },
+    ]
+    for (const testCase of cases) {
+      expect(GodotAddonSchema.safeParse(testCase.value).success).toBe(testCase.expected)
+      expect(validate(testCase.value)).toBe(testCase.expected)
+    }
+  })
+
+  it('agrees with Zod on valid and invalid assets.lock.json manifests', async () => {
+    const schema = await readJson(join(root, 'schemas/assets-lock.schema.json'))
+    const validate = new Ajv2020({ strict: true, validateFormats: false }).compile(
+      typeof schema === 'object' && schema !== null ? schema : {},
+    )
+    const cases: { value: unknown; expected: boolean }[] = [
+      {
+        value: {
+          $schema: './node_modules/@besuperstellar/stellar-build/schemas/assets-lock.schema.json',
+          store: 's3://example-assets-cas/sha256',
+          patterns: ['**/*.glb', '**/*.png'],
+          files: {
+            'cast/character.glb': { sha256: 'a'.repeat(64), size: 4096 },
+          },
+        },
+        expected: true,
+      },
+      {
+        value: {
+          store: 'https://assets.example.com/sha256',
+          patterns: ['*.png'],
+          files: {},
+        },
+        expected: true,
+      },
+      {
+        value: {
+          store: 'ftp://assets.example.com/sha256',
+          patterns: ['*.png'],
+          files: {},
+        },
+        expected: false,
+      },
+      {
+        value: {
+          store: 's3://example-assets-cas/sha256',
+          patterns: [],
+          files: {},
+        },
+        expected: false,
+      },
+      {
+        value: {
+          store: 's3://example-assets-cas/sha256',
+          patterns: ['*.png'],
+          files: { 'bad.png': { sha256: 'not-a-sha256', size: 10 } },
+        },
+        expected: false,
+      },
+    ]
+    for (const testCase of cases) {
+      expect(AssetsLockSchema.safeParse(testCase.value).success).toBe(testCase.expected)
+      expect(validate(testCase.value)).toBe(testCase.expected)
     }
   })
 })

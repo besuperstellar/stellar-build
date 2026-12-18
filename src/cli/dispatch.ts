@@ -1,10 +1,17 @@
 import { parseArgs } from 'node:util'
 import {
+  addonsLinkCommand,
+  addonsPackCommand,
+  addonsSyncCommand,
+  addonsUnlinkCommand,
+} from '../addons/commands.ts'
+import {
   androidInspectCommand,
   androidLockSdkCommand,
   androidSetupCommand,
   androidToolchainCommand,
 } from '../android/commands.ts'
+import { assetsCheckCommand, assetsPullCommand, assetsPushCommand } from '../assets/commands.ts'
 import { type CommandContext, type CommandHandler, commandExitCode } from '../command.ts'
 import { describeError } from '../errors.ts'
 import {
@@ -100,6 +107,41 @@ export const COMMANDS: readonly CommandEntry[] = [
   { words: ['release', 'zip'], handler: releaseZipCommand, summary: 'write a release zip' },
   { words: ['publish'], handler: publishCommand, summary: 'upload files to an S3 bucket' },
   { words: ['serve-web'], handler: serveWebCommand, summary: 'serve a web export' },
+  {
+    words: ['addons', 'sync'],
+    handler: addonsSyncCommand,
+    summary: 'sync Godot addons and locked assets',
+  },
+  {
+    words: ['addons', 'pack'],
+    handler: addonsPackCommand,
+    summary: 'check or pack a Godot addon package',
+  },
+  {
+    words: ['addons', 'link'],
+    handler: addonsLinkCommand,
+    summary: 'link local addon checkouts into addons/',
+  },
+  {
+    words: ['addons', 'unlink'],
+    handler: addonsUnlinkCommand,
+    summary: 'remove local addon links and re-sync',
+  },
+  {
+    words: ['assets', 'push'],
+    handler: assetsPushCommand,
+    summary: 'upload locked binary assets and update assets.lock.json',
+  },
+  {
+    words: ['assets', 'pull'],
+    handler: assetsPullCommand,
+    summary: 'materialize binary assets from assets.lock.json',
+  },
+  {
+    words: ['assets', 'check'],
+    handler: assetsCheckCommand,
+    summary: 'verify binary assets against assets.lock.json and CAS',
+  },
 ]
 
 export type CommandLineResult = { exitCode: 0 | 1 | 2; stdout: string[]; stderr: string[] }

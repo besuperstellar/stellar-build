@@ -46,9 +46,20 @@ case "$1 $2" in
     done
     cat "${responseFolder}/list$token.json" ;;
   "s3 cp")
-    key="\${4#s3://*/}"
-    mkdir -p "$(dirname "${bucketFolder}/$key")"
-    cp "$3" "${bucketFolder}/$key" ;;
+    case "$3" in
+      s3://*)
+        key="\${3#s3://*/}"
+        if [ ! -f "${bucketFolder}/$key" ]; then
+          echo "missing key $key" >&2
+          exit 1
+        fi
+        mkdir -p "$(dirname "$4")"
+        cp "${bucketFolder}/$key" "$4" ;;
+      *)
+        key="\${4#s3://*/}"
+        mkdir -p "$(dirname "${bucketFolder}/$key")"
+        cp "$3" "${bucketFolder}/$key" ;;
+    esac ;;
   *) echo "unexpected aws $*" >&2; exit 1 ;;
 esac
 `,

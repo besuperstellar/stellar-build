@@ -1,5 +1,7 @@
 import { z } from 'zod'
+import { GodotAddonSchema } from './addons/manifest.ts'
 import { ExpectationSchema } from './android/expectation.ts'
+import { AssetsLockSchema } from './assets/manifest.ts'
 import { LockFileSchema } from './pinned-files/lock.ts'
 
 export const PACKAGE_NAME = '@besuperstellar/stellar-build'
@@ -8,6 +10,8 @@ export const PACKAGE_NAME = '@besuperstellar/stellar-build'
 export const PUBLISHED_SCHEMAS = [
   { file: 'pinned-files.schema.json', schema: LockFileSchema },
   { file: 'inspection-expectation.schema.json', schema: ExpectationSchema },
+  { file: 'godot-addon.schema.json', schema: GodotAddonSchema },
+  { file: 'assets-lock.schema.json', schema: AssetsLockSchema },
 ] as const
 
 /** Returns each published schema's file name and text, with an `$id` naming the version's URL. */
